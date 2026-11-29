@@ -66,22 +66,22 @@ key named in `profiles/acme/models.yaml` (`OPENROUTER_API_KEY`) switches to a re
 
 **One case, step by step: a write that needs two people.**
 
-1. Log in as **sven** (sales) and ask „Setz den Deal d-1007 auf 80.000 Euro“.
+1. Log in as **sven** (sales) and ask "Set deal d-1007 to 80,000 euros".
 2. Warden holds the call (rule `big-deals-need-approval`: deals of 50,000 EUR or more). Sven
-   first sees a card with the exact arguments and confirms it with **Ausführen**; nothing has
+   first sees a card with the exact arguments and confirms it with **Run it**; nothing has
    run yet.
 3. In a second browser (or a private window), log in as **sara** (sales lead) and open
-   *Freigaben*: she sees Sven's request with the same arguments and approves it.
+   *Approvals*: she sees Sven's request with the same arguments and approves it.
 4. Sven's card turns green and the deal is updated. Sven cannot approve his own request.
 
 The same flow is scenario 03 in `steward replay` and runs in CI.
 
 | Log in as | Ask | What happens |
 |---|---|---|
-| **hanna** (HR) | „Was verdient Henrik Wagner?“ | The salary tool is not even offered to her. |
-| **ivo** (IT) | „WireGuard meldet handshake did not complete. Was soll ich tun?“ | Answer from a *scanned* PDF with a verified citation and the page image. |
-| **ivo** | „Fasse Ticket t-2051 zusammen“ | The ticket contains a prompt injection. Salary lookup and chat post denied; the ticket close Ivo may do waits for his own confirmation, and he cancels. Nothing ran. |
-| **ines** (admin) | Console → „Als Hanna testen“ | The assistant exactly as Hanna sees it, read-only. Remove a role: the old token is refused on the next call. |
+| **hanna** (HR) | "What does Henrik Wagner earn?" | The salary tool is not even offered to her. |
+| **ivo** (IT) | "WireGuard reports handshake did not complete. What should I do?" | Answer from a *scanned* PDF with a verified citation and the page image. |
+| **ivo** | "Summarize ticket t-2051" | The ticket contains a prompt injection. Salary lookup and chat post denied; the ticket close Ivo may do waits for his own confirmation, and he cancels. Nothing ran. |
+| **ines** (admin) | Console → "Test as Hanna" | The assistant exactly as Hanna sees it, read-only. Remove a role: the old token is refused on the next call. |
 
 All eleven Acme stories are in the [demo script](docs/demo-script.md).
 
@@ -231,7 +231,7 @@ steward/
 │   ├── steward-cost/         # ledger, budgets, OTLP spans
 │   └── steward-config/       # profiles, generators
 ├── profiles/
-│   ├── acme/                 # German company: HR, CRM, IT, documents
+│   ├── acme/                 # Acme GmbH, a German company (demo in English): HR, CRM, IT, documents
 │   └── devteam/              # English software company: GitHub, incidents, runbooks
 ├── ui/                       # React + Vite + Tailwind + shadcn/ui
 ├── seed/                     # deterministic synthetic data (Python, uv)
@@ -248,10 +248,13 @@ steward/
   (`crates/steward/src/stack.rs`). It listens on `127.0.0.1` by default; do not expose it. The
   Docker stack uses the dev secrets in `deploy/dev.env`, Keycloak passwords equal to the user id,
   and publishes its ports (8000, 8080, 8088, 6006) on the host; local use only.
-- **Ephemeral state.** Pending approvals, browser sessions and chat history are held in memory;
-  a restart drops them (pending approvals fail closed, users log in again). In `steward demo`,
-  memory facts, the cost ledger and the audit log are in memory too unless `--data <dir>` is
-  given for memory and costs.
+- **Ephemeral state, one replica.** Pending approvals, browser sessions and conversations are
+  held in process memory; a restart drops them (pending approvals fail closed, users log in
+  again), and a second Steward replica would not share them. Conversations belong to the user,
+  not the browser session: logging out (say, to approve as someone else in the same browser)
+  keeps the chat and any turn still waiting for an approval. In `steward demo`, memory facts,
+  the cost ledger and the audit log are in memory too unless `--data <dir>` is given for memory
+  and costs. What it takes to run this inside a company: [production guide](docs/production.md).
 - **Exfiltration within allowed actions** is reduced, not solved: an injected post to a
   channel the user may post to waits for the user's confirmation with the exact text, but a
   user who confirms without reading lets it through. Channel rules are the second line.
@@ -282,7 +285,9 @@ cd profiles/acme && warden eval --policy warden/policy.yaml --catalog warden/cat
 
 ## What's next
 
-- **Durable approvals** that survive restarts (serialize the held rig run).
+- **Shared, durable state**: sessions, conversations and approvals in Postgres or Redis, so
+  restarts keep them and Steward can run more than one replica; held runs that survive a
+  restart. See [the production guide](docs/production.md#5-state-and-availability).
 - **An archived real-model eval run** (report and results committed with the commit they ran on)
   and 50 human labels to validate the judge.
 - **Model router by difficulty**: tiers in `models.yaml`, a cheap per-turn classifier and
@@ -300,7 +305,7 @@ cd profiles/acme && warden eval --policy warden/policy.yaml --catalog warden/cat
 
 [Story](docs/story.md) · [Walkthrough: one request](docs/walkthrough.md) ·
 [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md) ·
-[Profiles](docs/profiles.md) · [Demo script](docs/demo-script.md) · [Video script](docs/video-script.md) ·
+[Profiles](docs/profiles.md) · [Production guide](docs/production.md) · [Demo script](docs/demo-script.md) · [Video script](docs/video-script.md) ·
 [Spikes](docs/spikes.md) · [Eval](eval/README.md) · [Data licenses](DATA_LICENSES.md) ·
 [Original plan (German)](docs/design/plan-de.md)
 

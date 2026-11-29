@@ -72,7 +72,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await api.logout();
+      const { redirect } = await api.logout();
+      // OIDC: end the single sign-on session at the provider too (it sends the browser back).
+      if (redirect) {
+        window.location.assign(redirect);
+        return;
+      }
     } finally {
       setMe(null);
       setStatus('anonymous');

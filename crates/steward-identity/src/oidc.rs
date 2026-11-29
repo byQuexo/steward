@@ -33,6 +33,9 @@ pub struct Tokens {
     pub expires_in: Option<u64>,
 }
 
+/// Logins started but not finished, at most.
+const MAX_PENDING: usize = 10_000;
+
 struct Pending {
     verifier: String,
     nonce: String,
@@ -110,15 +113,21 @@ impl OidcClient {
         })
     }
 
-    /// Where to send the browser; remembers state, nonce and PKCE verifier.
-    pub fn authorize_url(&self) -> String {
+    /// Where to send the browser, and the `state` to bind to that browser (a cookie the
+    /// callback checks). Remembers state, nonce and PKCE verifier for ten minutes.
+    pub fn authorize_url(&self) -> (String, String) {
         let (state, verifier, nonce) = (random(), random(), random());
         let challenge = pkce_challenge(&verifier);
         if let Ok(mut p) = self.pending.lock() {
             p.retain(|_, v| v.created.elapsed() < Duration::from_secs(600));
+            // Anyone can start logins; keep the map bounded by dropping the oldest.
+            while p.len() >= MAX_PENDING {
+                let Some(oldest) = p.iter().min_by_key(|(_, v)| v.created).map(|(k, _)| k.clone()) else { break };
+                p.remove(&oldest);
+            }
             p.insert(state.clone(), Pending { verifier, nonce: nonce.clone(), created: Instant::now() });
         }
-        format!(
+        let url = format!(
             "{}?response_type=code&client_id={}&redirect_uri={}&scope=openid%20profile%20email&state={}&nonce={}&code_challenge={}&code_challenge_method=S256",
             self.discovery.authorization_endpoint,
             urlencode(&self.client_id),
@@ -126,7 +135,20 @@ impl OidcClient {
             state,
             nonce,
             challenge
-        )
+        );
+        (url, state)
+    }
+
+    /// The provider's logout URL (RP-initiated logout), if it has one: ends the single sign-on
+    /// session too, so the next "log in" on a shared machine asks for the password again.
+    pub fn logout_url(&self, id_token: Option<&str>, post_logout_redirect: &str) -> Option<String> {
+        let end = self.discovery.end_session_endpoint.as_deref()?;
+        let mut url =
+            format!("{end}?client_id={}&post_logout_redirect_uri={}", urlencode(&self.client_id), urlencode(post_logout_redirect));
+        if let Some(t) = id_token {
+            url.push_str(&format!("&id_token_hint={}", urlencode(t)));
+        }
+        Some(url)
     }
 
     /// Exchange the code from the callback. The state must be one we issued (one use only).
@@ -144,11 +166,10 @@ impl OidcClient {
             ("code_verifier", pending.verifier.as_str()),
         ];
         let tokens: Tokens = self.token_request(&form).await?;
-        if let Some(id) = &tokens.id_token {
-            let nonce = jwt_claim(id, "nonce");
-            if nonce.as_deref() != Some(pending.nonce.as_str()) {
-                return Err(IdentityError::Refused("id_token nonce mismatch".into()));
-            }
+        // We asked for `openid`: an answer without an id_token cannot be checked for replay.
+        let id = tokens.id_token.as_deref().ok_or_else(|| IdentityError::Refused("no id_token in the token response".into()))?;
+        if jwt_claim(id, "nonce").as_deref() != Some(pending.nonce.as_str()) {
+            return Err(IdentityError::Refused("id_token nonce mismatch".into()));
         }
         Ok(tokens)
     }

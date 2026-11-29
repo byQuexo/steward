@@ -2,7 +2,7 @@
 // timeline (tool calls with Warden decisions, handoffs, approvals, citations, memory, costs).
 // Pure and synchronous so it is easy to test.
 
-import type { ApprovalStatus, Awaiting, ChatEvent, Effect, Vote } from './types';
+import type { ApprovalStatus, Awaiting, ChatEvent, Effect, StoredTurn, Vote } from './types';
 
 export interface ToolItem {
   kind: 'tool';
@@ -288,6 +288,14 @@ export function applyEvent(turn: Turn, e: ChatEvent): Turn {
 
 export function applyEvents(turn: Turn, events: ChatEvent[]): Turn {
   return events.reduce(applyEvent, turn);
+}
+
+/** A finished turn from the server's log, rebuilt exactly as it looked live. */
+export function restoreTurn(stored: StoredTurn): Turn {
+  const base = newTurn(stored.id, stored.question, stored.started_ms || undefined);
+  let turn = applyEvents(base, stored.events);
+  if (turn.status === 'streaming') turn = { ...turn, status: stored.status === 'error' ? 'error' : 'done' };
+  return { ...turn, restored: stored.events.length === 0 };
 }
 
 /** The approval items still waiting for a decision. */

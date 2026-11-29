@@ -113,7 +113,7 @@ services:
       gateway: { condition: service_started }
       a2a-research: { condition: service_started }
       a2a-action: { condition: service_started }
-    healthcheck: { test: ["CMD", "curl", "-sf", "http://127.0.0.1:8000/health"], interval: 3s, retries: 60 }
+    healthcheck: { test: ["CMD", "curl", "-sf", "http://127.0.0.1:8000/ready"], interval: 3s, retries: 60 }
 
   phoenix:
     image: arizephoenix/phoenix:version-20.23.0

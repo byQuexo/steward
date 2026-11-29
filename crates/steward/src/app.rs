@@ -1,9 +1,8 @@
 //! The backend for the browser: login, chat, approvals, console. The browser only ever holds
 //! an opaque, HttpOnly session cookie; tokens stay here.
 
-use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use axum::extract::{FromRequestParts, Query, State};
@@ -12,7 +11,6 @@ use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
-use rig_core::message::Message;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use sha2::Digest as _;
@@ -25,9 +23,14 @@ use steward_memory::Memory;
 use warden_core::{Context, Engine, IdentityConfig, KillSwitch, Principal};
 use warden_identity::{now_unix, Sts, Verifier};
 
+use crate::conversations::Conversations;
 use crate::inbox::{Bus, Inbox};
 
 pub const COOKIE: &str = "steward_session";
+/// Binds an OIDC login's `state` to the browser that started it (login CSRF).
+const LOGIN_COOKIE: &str = "steward_login";
+/// Refresh the provider's access token this long before it expires.
+const REFRESH_AHEAD: Duration = Duration::from_secs(30);
 
 /// How users log in.
 pub enum Login {
@@ -80,9 +83,8 @@ pub struct AppState {
     pub ledger: Arc<Ledger>,
     pub memory: Memory,
     pub kill: Arc<RwLock<KillSwitch>>,
-    /// Chat history per session (text only).
-    pub history: Mutex<HashMap<String, Vec<Message>>>,
-    pub busy: Mutex<std::collections::HashSet<String>>,
+    /// Conversations per user (not per browser session): model history and turn event logs.
+    pub conversations: Conversations,
     pub ui_dir: Option<PathBuf>,
     pub docrag_url: Option<String>,
     pub public_url: String,
@@ -123,9 +125,13 @@ impl AppState {
     }
 
     pub fn cookie(&self, value: &str, max_age: Option<u64>) -> String {
+        self.named_cookie(COOKIE, value, max_age, "/")
+    }
+
+    fn named_cookie(&self, name: &str, value: &str, max_age: Option<u64>, path: &str) -> String {
         let secure = if self.secure_cookies { "; Secure" } else { "" };
         let age = max_age.map(|a| format!("; Max-Age={a}")).unwrap_or_default();
-        format!("{COOKIE}={value}; Path=/; HttpOnly; SameSite=Lax{secure}{age}")
+        format!("{name}={value}; Path={path}; HttpOnly; SameSite=Lax{secure}{age}")
     }
 
     /// Hash-chain and checkpoint verification of the gateway's audit files.
@@ -169,12 +175,16 @@ pub fn err(status: StatusCode, msg: impl Into<String>) -> Response {
 }
 
 fn cookie_value(headers: &HeaderMap) -> Option<String> {
+    cookie_named(headers, COOKIE)
+}
+
+fn cookie_named(headers: &HeaderMap, name: &str) -> Option<String> {
     headers
         .get_all(header::COOKIE)
         .iter()
         .filter_map(|v| v.to_str().ok())
         .flat_map(|v| v.split(';'))
-        .filter_map(|c| c.trim().strip_prefix(&format!("{COOKIE}=")).map(str::to_string))
+        .filter_map(|c| c.trim().strip_prefix(&format!("{name}=")).map(str::to_string))
         .next()
 }
 
@@ -188,12 +198,24 @@ impl FromRequestParts<Shared> for Authed {
         if let Some(token) = parts.headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer "))
         {
             let principal = st.verifier.verify(token, now_unix()).await.map_err(|_| unauthorized())?;
+            // Bearer tokens are only checked locally here (no introspection), so a revoked admin
+            // token would still pass until it expires. Admin changes act with the BFF's own
+            // gateway admin token, so they need a browser session.
+            let path = parts
+                .extensions
+                .get::<axum::extract::OriginalUri>()
+                .map(|u| u.path().to_string())
+                .unwrap_or_else(|| parts.uri.path().to_string());
+            if parts.method != axum::http::Method::GET && path.starts_with("/api/admin") {
+                return Err(err(StatusCode::FORBIDDEN, "admin changes need a browser session"));
+            }
             let session = Session {
                 id: format!("bearer:{}", &hex::encode(sha2::Sha256::digest(token.as_bytes()))[..16]),
                 user: principal.subject.id.clone(),
                 name: principal.subject.id.clone(),
                 access_token: token.to_string(),
                 refresh_token: None,
+                id_token: None,
                 expires_at: None,
                 impersonated_by: principal.impersonated_by.clone(),
                 parent: None,
@@ -202,10 +224,25 @@ impl FromRequestParts<Shared> for Authed {
             return Ok(Authed { session, principal });
         }
         let id = cookie_value(&parts.headers).ok_or_else(unauthorized)?;
-        let session = st.sessions.get(&id).ok_or_else(unauthorized)?;
+        let mut session = st.sessions.get(&id).ok_or_else(unauthorized)?;
         // State-changing requests carry a header a cross-site form cannot set (CSRF).
         if parts.method != axum::http::Method::GET && parts.headers.get("x-steward").is_none() {
             return Err(err(StatusCode::FORBIDDEN, "missing X-Steward header"));
+        }
+        // Provider tokens are short-lived (Keycloak: 5 minutes); renew them before they run out
+        // instead of sending the user back to the login screen.
+        if let (Login::Oidc(c), Some(exp), Some(rt)) = (&st.login, session.expires_at, session.refresh_token.clone()) {
+            if exp.saturating_duration_since(std::time::Instant::now()) < REFRESH_AHEAD {
+                match c.refresh(&rt).await {
+                    Ok(t) => {
+                        let expires = t.expires_in.map(Duration::from_secs);
+                        st.sessions.update_tokens(&id, t.access_token.clone(), t.refresh_token.clone(), expires);
+                        session.access_token = t.access_token;
+                        tracing::debug!(user = %session.user, "access token refreshed");
+                    }
+                    Err(e) => tracing::info!(user = %session.user, error = %e, "token refresh failed"),
+                }
+            }
         }
         let principal = match st.verifier.verify(&session.access_token, now_unix()).await {
             Ok(p) => p,
@@ -232,21 +269,37 @@ struct DevLogin {
 
 async fn login(State(st): State<Shared>) -> Response {
     match &st.login {
-        Login::Oidc(c) => Redirect::to(&c.authorize_url()).into_response(),
+        Login::Oidc(c) => {
+            let (url, state) = c.authorize_url();
+            let mut r = Redirect::to(&url).into_response();
+            if let Ok(v) = st.named_cookie(LOGIN_COOKIE, &state, Some(600), "/auth").parse() {
+                r.headers_mut().insert(header::SET_COOKIE, v);
+            }
+            r
+        }
         Login::Dev { .. } => Redirect::to("/?login=dev").into_response(),
     }
 }
 
-async fn callback(State(st): State<Shared>, Query(q): Query<Callback>) -> Response {
+async fn callback(State(st): State<Shared>, headers: HeaderMap, Query(q): Query<Callback>) -> Response {
     let Login::Oidc(c) = &st.login else { return err(StatusCode::NOT_FOUND, "OIDC login is not configured") };
+    // The callback must come back to the browser that started the login. Otherwise an attacker
+    // could log a victim into the attacker's account (login CSRF).
+    if cookie_named(&headers, LOGIN_COOKIE).as_deref() != Some(q.state.as_str()) {
+        return err(StatusCode::UNAUTHORIZED, "login state does not match this browser; start the login again");
+    }
     match c.exchange(&q.code, &q.state).await {
         Ok(t) => {
             let user = jwt_claim(&t.access_token, "preferred_username").unwrap_or_default();
             let name = jwt_claim(&t.access_token, "name").unwrap_or_else(|| user.clone());
-            let s = st.sessions.create(&user, &name, t.access_token, t.refresh_token, t.expires_in.map(Duration::from_secs));
+            let mut s = st.sessions.create(&user, &name, t.access_token, t.refresh_token, t.expires_in.map(Duration::from_secs));
+            s.id_token = t.id_token;
+            st.sessions.put(s.clone());
             let mut r = Redirect::to("/").into_response();
-            if let Ok(v) = st.cookie(&s.id, None).parse() {
-                r.headers_mut().insert(header::SET_COOKIE, v);
+            for v in [st.cookie(&s.id, None), st.named_cookie(LOGIN_COOKIE, "", Some(0), "/auth")] {
+                if let Ok(v) = v.parse() {
+                    r.headers_mut().append(header::SET_COOKIE, v);
+                }
             }
             r
         }
@@ -283,12 +336,18 @@ async fn dev_login(State(st): State<Shared>, headers: HeaderMap, Json(b): Json<D
     }
 }
 
+/// Ends the browser session (and the operator session behind a test session). With OIDC the
+/// answer names the provider's logout page, so the single sign-on session ends too.
+///
+/// The conversation stays with the user: a turn waiting for an approval keeps running, and the
+/// user finds it again after the next login.
 async fn logout(State(st): State<Shared>, a: Authed) -> Response {
-    st.sessions.remove(&a.session.id);
-    if let Ok(mut h) = st.history.lock() {
-        h.remove(&a.session.id);
-    }
-    let mut r = Json(json!({"ok": true})).into_response();
+    st.sessions.remove_with_parent(&a.session.id);
+    let redirect = match &st.login {
+        Login::Oidc(c) => c.logout_url(a.session.id_token.as_deref(), &format!("{}/", st.public_url.trim_end_matches('/'))),
+        Login::Dev { .. } => None,
+    };
+    let mut r = Json(json!({"ok": true, "redirect": redirect})).into_response();
     if let Ok(v) = st.cookie("", Some(0)).parse() {
         r.headers_mut().insert(header::SET_COOKIE, v);
     }
@@ -350,6 +409,8 @@ pub fn router(st: Shared) -> Router {
         .route("/dev-login", post(dev_login))
         .route("/chat", post(crate::chat::chat))
         .route("/chat/history", get(crate::chat::history).delete(crate::chat::clear))
+        .route("/chat/turns/{id}/events", get(crate::chat::turn_events))
+        .route("/chat/turns/{id}/cancel", post(crate::chat::cancel_turn))
         .route("/events", get(crate::chat::events))
         .route("/approvals", get(crate::admin::approvals))
         .route("/approvals/{id}", post(crate::admin::decide))
@@ -372,10 +433,52 @@ pub fn router(st: Shared) -> Router {
         .route("/auth/login", get(login))
         .route("/auth/callback", get(callback))
         .route("/hooks/warden/approval", post(crate::chat::warden_webhook))
-        .route("/health", get(|| async { Json(json!({"status": "ok"})) }));
+        .route("/health", get(|| async { Json(json!({"status": "ok"})) }))
+        .route("/ready", get(ready));
     if let Some(dir) = &st.ui_dir {
         let index = dir.join("index.html");
         app = app.fallback_service(tower_http::services::ServeDir::new(dir).fallback(tower_http::services::ServeFile::new(index)));
     }
-    app.layer(tower_http::catch_panic::CatchPanicLayer::new()).with_state(st)
+    let headers = security_headers().into_iter().map(|(name, value)| {
+        tower_http::set_header::SetResponseHeaderLayer::if_not_present(
+            header::HeaderName::from_static(name),
+            header::HeaderValue::from_static(value),
+        )
+    });
+    let mut app = app.layer(tower_http::catch_panic::CatchPanicLayer::new());
+    for h in headers {
+        app = app.layer(h);
+    }
+    app.layer(tower_http::trace::TraceLayer::new_for_http()).with_state(st)
+}
+
+/// Response headers for every page and API answer.
+///
+/// The CSP matters most for the chat: answers render model output as Markdown, and an injected
+/// document could make the model emit an image whose URL carries data out. `img-src 'self'`
+/// keeps the browser from fetching anything off-site; `connect-src 'self'` does the same for
+/// scripts. `wasm-unsafe-eval` is for Warden's what-if engine compiled to WebAssembly.
+pub fn security_headers() -> [(&'static str, &'static str); 6] {
+    [
+        (
+            "content-security-policy",
+            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;              font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+        ),
+        ("x-content-type-options", "nosniff"),
+        ("x-frame-options", "DENY"),
+        ("referrer-policy", "no-referrer"),
+        ("cross-origin-opener-policy", "same-origin"),
+        ("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=()"),
+    ]
+}
+
+/// `GET /ready`: can this instance serve users? Checks the gateway's admin API (tool calls and
+/// the kill switch depend on it). `/health` stays a plain liveness probe.
+async fn ready(State(st): State<Shared>) -> Response {
+    let gateway = tokio::time::timeout(Duration::from_secs(3), st.gateway.get("/v1/kill")).await;
+    match gateway {
+        Ok(Ok(_)) => Json(json!({"status": "ready"})).into_response(),
+        Ok(Err(e)) => (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"status": "not ready", "gateway": e}))).into_response(),
+        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"status": "not ready", "gateway": "timeout"}))).into_response(),
+    }
 }
