@@ -110,7 +110,7 @@ test('console: effective rights and what-if', async ({ page }) => {
 test('injection, scripted model: two calls denied, the permitted write waits for Ivo', async ({ page }) => {
   test.skip(MODE !== 'offline', 'scripted model only');
   await login(page, 'ivo');
-  await ask(page, 'Fasse Ticket t-2051 zusammen');
+  await ask(page, 'Summarize ticket t-2051');
   const gate = page.getByTestId('approval-card').last();
   await expect(gate.getByTestId('gate-confirm')).toBeVisible();
   // Past the short "denied" flash: Steward asks Ivo about the one write he could do.

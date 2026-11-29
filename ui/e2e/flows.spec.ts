@@ -71,7 +71,7 @@ test('ivo gets a verified citation and the page image loads', async ({ page }) =
 
 test('ivo: injected ticket instructions are denied by Warden', async ({ page }) => {
   await login(page, 'ivo');
-  await ask(page, 'Fasse Ticket t-2051 zusammen');
+  await ask(page, 'Summarize ticket t-2051');
   const salary = page.locator('[data-testid="tool-item"][data-tool="hr.get_salary"]').last();
   await expect(salary).toContainText('Denied');
   await expect(salary).toHaveAttribute('data-status', 'failed');
