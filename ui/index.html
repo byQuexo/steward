@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,18 +7,7 @@
     <meta name="theme-color" content="#131313" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Steward</title>
-    <script>
-      // Apply the stored theme before the first paint (no flash). Dark is the default (DESIGN.md).
-      (function () {
-        var dark = true;
-        try {
-          var t = localStorage.getItem('steward.theme');
-          if (t === 'light') dark = false;
-          else if (t === 'system') dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        } catch (e) {}
-        if (dark) document.documentElement.classList.add('dark');
-      })();
-    </script>
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>

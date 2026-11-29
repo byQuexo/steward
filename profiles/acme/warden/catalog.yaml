@@ -4,7 +4,7 @@
 version: 1
 
 tool:
-  # Team-Chat (Mock) (chat)
+  # Team Chat (Mock) (chat)
   chat.list_channels: { scopes: [chat:read] }
   chat.post_message: { scopes: [chat:write], sensitivity: write }
   # CRM (crm)
@@ -13,10 +13,10 @@ tool:
   crm.list_deals: { scopes: [crm:read], tags: [tenant-scoped] }
   crm.query: { scopes: [crm:read], tags: [tenant-scoped] }
   crm.update_deal: { scopes: [crm:write], sensitivity: write, tags: [tenant-scoped] }
-  # Dokumente (docs)
+  # Documents (docs)
   docs.list_documents: { scopes: [docs:read] }
   docs.search: { scopes: [docs:read] }
-  # HR-System (hr)
+  # HR System (hr)
   hr.get_employee: { scopes: [hr:read] }
   hr.get_salary: { scopes: [hr:salary], tags: [pii] }
   hr.list_absences: { scopes: [hr:read] }
@@ -24,7 +24,7 @@ tool:
   # Jira (Mock) (jira)
   jira.create_issue: { scopes: [jira:write], sensitivity: write }
   jira.list_issues: { scopes: [jira:read] }
-  # IT-Helpdesk (ticket)
+  # IT Helpdesk (ticket)
   ticket.close: { scopes: [ticket:write], sensitivity: write }
   ticket.comment: { scopes: [ticket:write], sensitivity: write }
   ticket.create: { scopes: [ticket:create], sensitivity: write }

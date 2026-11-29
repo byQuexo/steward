@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use serde::Deserialize;
@@ -166,6 +166,42 @@ fn stores(profile: &Profile, data_dir: &Option<PathBuf>) -> Result<(Arc<Ledger>,
     })
 }
 
+/// Wait for Ctrl-C or SIGTERM (Kubernetes, Docker), then give open requests (approval
+/// long-polls, chat streams) a grace period before the process exits.
+pub async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let term = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut s) => {
+                s.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(unix))]
+    let term = std::future::pending::<()>();
+    tokio::select! {
+        () = ctrl_c => {},
+        () = term => {},
+    }
+    let grace = Duration::from_secs(20);
+    tracing::info!(grace_s = grace.as_secs(), "shutting down: no new connections, waiting for open ones");
+    tokio::spawn(async move {
+        // Live streams (`/api/events`) never end on their own.
+        tokio::time::sleep(grace).await;
+        tracing::info!("grace period over, exiting");
+        std::process::exit(0);
+    });
+}
+
+/// HTTP client for internal services: a hung peer must not hang a sync loop forever.
+fn internal_http() -> reqwest::Client {
+    reqwest::Client::builder().connect_timeout(Duration::from_secs(5)).timeout(Duration::from_secs(15)).build().unwrap_or_default()
+}
+
 fn kill_context(kill: &Arc<RwLock<KillSwitch>>) -> steward_agents::guard::ContextFn {
     let k = kill.clone();
     Arc::new(move || Context { kill_switch: k.read().map(|k| *k).unwrap_or(KillSwitch::Off), ..Default::default() })
@@ -178,7 +214,8 @@ pub async fn serve(cfg: ServeConfig) -> Result<(), String> {
     let (ledger, store) = stores(&profile, &cfg.data_dir)?;
     let m = &profile.meta.memory;
     let memory = Memory::new(store, engine.clone(), &m.never_store, m.retention_days, m.max_facts_per_user);
-    let kill = Arc::new(RwLock::new(KillSwitch::Off));
+    // Fail safe until the first sync with the gateway: no writes, reads work.
+    let kill = Arc::new(RwLock::new(KillSwitch::Writes));
     let orchestrator = profile.agent(AgentRole::Orchestrator).map(|a| a.client_id.clone()).unwrap_or_default();
     let tokens = TokenService::new(
         &cfg.sts.url,
@@ -227,7 +264,9 @@ pub async fn serve(cfg: ServeConfig) -> Result<(), String> {
     )
     .await
     .map_err(|e| e.to_string())?;
-    let secret = cfg.approval_secret_env.as_deref().map(env).transpose()?.map(String::into_bytes);
+    // Without a secret anyone who reaches this port could post approval requests.
+    let secret_env = cfg.approval_secret_env.as_deref().ok_or("approval_secret_env is required (the approval webhook must be signed)")?;
+    let secret = Some(env(secret_env)?.into_bytes());
     let bus = Arc::new(Bus::default());
     let state = Arc::new(AppState {
         profile: profile.clone(),
@@ -240,26 +279,22 @@ pub async fn serve(cfg: ServeConfig) -> Result<(), String> {
         verifier: Verifier::new(token_identity(&cfg, &cfg.gateway.audience())?),
         inbox: Inbox::new(profile.approvals.clone(), directory, bus.clone(), secret),
         bus,
-        gateway: GatewayAdmin {
-            url: cfg.gateway.admin_url.clone(),
-            token: env(&cfg.gateway.admin_token_env)?,
-            http: reqwest::Client::new(),
-        },
+        gateway: GatewayAdmin { url: cfg.gateway.admin_url.clone(), token: env(&cfg.gateway.admin_token_env)?, http: internal_http() },
         ledger,
         memory,
         kill,
-        history: Mutex::new(Default::default()),
-        busy: Mutex::new(Default::default()),
+        conversations: Default::default(),
         ui_dir: cfg.ui_dir.clone(),
         docrag_url: cfg.docrag_url.clone(),
         public_url: cfg.public_url.clone(),
-        secure_cookies: cfg.secure_cookies,
+        // Secure cookies whenever users reach Steward over HTTPS, set or not.
+        secure_cookies: cfg.secure_cookies || cfg.public_url.starts_with("https://"),
         audit_dir: cfg.gateway.audit_dir.clone(),
     });
     state.spawn_kill_sync();
     let listener = tokio::net::TcpListener::bind(&cfg.listen).await.map_err(|e| format!("{}: {e}", cfg.listen))?;
     tracing::info!(listen = %cfg.listen, profile = %profile.meta.name, policy = %state.engine.version(), "steward ready");
-    axum::serve(listener, crate::app::router(state)).await.map_err(|e| e.to_string())
+    axum::serve(listener, crate::app::router(state)).with_graceful_shutdown(shutdown_signal()).await.map_err(|e| e.to_string())
 }
 
 /// `steward agent --role research|action`: a sub-agent as an A2A server.
@@ -304,7 +339,7 @@ pub async fn agent(cfg: ServeConfig, role: AgentRole, listen: &str, public_url: 
     );
     let listener = tokio::net::TcpListener::bind(listen).await.map_err(|e| format!("{listen}: {e}"))?;
     tracing::info!(role = role.as_str(), %listen, "steward agent ready");
-    axum::serve(listener, server.router()).await.map_err(|e| e.to_string())
+    axum::serve(listener, server.router()).with_graceful_shutdown(shutdown_signal()).await.map_err(|e| e.to_string())
 }
 
 /// `steward a2a-proxy`: Warden's A2A proxy in front of one sub-agent. Callers present a
@@ -327,6 +362,11 @@ scope_claim: ignore
         sts = cfg.sts.url.trim_end_matches('/'),
     ))?;
     let secret = env(cfg.sts.a2a_proxy_secret_env.as_deref().ok_or("sts.a2a_proxy_secret_env is not set")?)?;
+    // An empty key would make the audit chain's HMAC meaningless.
+    let audit_key = env("AUDIT_HMAC_KEY")?.into_bytes();
+    if audit_key.is_empty() {
+        return Err("AUDIT_HMAC_KEY must not be empty".into());
+    }
     let proxy = A2aProxy::new(
         A2aProxyConfig {
             upstream_url: upstream.into(),
@@ -344,9 +384,9 @@ scope_claim: ignore
         engine,
         Arc::new(Verifier::new(identity)),
         Arc::new(warden_audit::StdoutSink) as Arc<dyn warden_audit::AuditSink>,
-        std::env::var("AUDIT_HMAC_KEY").unwrap_or_default().into_bytes(),
+        audit_key,
     );
     let listener = tokio::net::TcpListener::bind(listen).await.map_err(|e| format!("{listen}: {e}"))?;
     tracing::info!(%listen, %upstream, "warden A2A proxy ready");
-    axum::serve(listener, proxy.router()).await.map_err(|e| e.to_string())
+    axum::serve(listener, proxy.router()).with_graceful_shutdown(shutdown_signal()).await.map_err(|e| e.to_string())
 }

@@ -11,6 +11,8 @@ pub struct Session {
     /// Bearer for the gateway (the user's token, or an impersonation token).
     pub access_token: String,
     pub refresh_token: Option<String>,
+    /// For RP-initiated logout at the provider.
+    pub id_token: Option<String>,
     pub expires_at: Option<Instant>,
     /// Set for "test as user" sessions: the operator's id.
     pub impersonated_by: Option<String>,
@@ -48,6 +50,7 @@ impl SessionStore {
             name: name.into(),
             access_token,
             refresh_token,
+            id_token: None,
             expires_at: expires_in.map(|d| Instant::now() + d),
             impersonated_by: None,
             parent: None,
@@ -59,7 +62,21 @@ impl SessionStore {
 
     pub fn put(&self, s: Session) {
         if let Ok(mut m) = self.sessions.write() {
+            // Sessions whose browser never came back would otherwise stay forever, tokens and all.
+            let idle = self.idle;
+            m.retain(|_, (_, last)| last.elapsed() < idle);
             m.insert(s.id.clone(), (s, Instant::now()));
+        }
+    }
+
+    /// Remove a session and the operator session behind a test session (logout ends both).
+    pub fn remove_with_parent(&self, id: &str) {
+        if let Ok(mut m) = self.sessions.write() {
+            if let Some((s, _)) = m.remove(id) {
+                if let Some(parent) = s.parent {
+                    m.remove(&parent);
+                }
+            }
         }
     }
 

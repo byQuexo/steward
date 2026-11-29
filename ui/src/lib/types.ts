@@ -69,6 +69,23 @@ export type ChatEvent =
 
 export type ChatEventType = ChatEvent['type'];
 
+/** A turn as the server keeps it: it outlives the browser session that started it. */
+export interface StoredTurn {
+  id: string;
+  question: string;
+  status: 'running' | 'done' | 'error';
+  started_ms: number;
+  events: ChatEvent[];
+}
+
+/** `GET /api/chat/history`: the user's conversation. */
+export interface History {
+  /** Plain text exchange (for simple API clients). */
+  messages: { role: 'user' | 'assistant'; text: string }[];
+  /** Every kept turn with its full event log, oldest first. */
+  turns?: StoredTurn[];
+}
+
 // --- Approvals ---------------------------------------------------------------------------------
 
 export interface Vote {

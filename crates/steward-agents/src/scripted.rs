@@ -138,7 +138,7 @@ impl ScriptBook {
                 _ => None,
             })
             .collect();
-        (AssistantContent::text(if say.is_empty() { "Erledigt.".to_string() } else { say.join("\n\n") }), usage)
+        (AssistantContent::text(if say.is_empty() { "Done.".to_string() } else { say.join("\n\n") }), usage)
     }
 }
 

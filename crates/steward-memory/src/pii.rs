@@ -95,7 +95,7 @@ pub fn detect(text: &str) -> Vec<PiiKind> {
     static PHONE: OnceLock<Option<Regex>> = OnceLock::new();
     let mut out = Vec::new();
     let mut rest = text.to_string();
-    // A candidate may run into the following word ("… 00 bitte"), so every prefix is tried.
+    // A candidate may run into the following word ("… 00 please"), so every prefix is tried.
     if let Some(r) = re(&IBAN, r"(?i)\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}") {
         let found: Vec<String> = r
             .find_iter(text)
@@ -136,11 +136,12 @@ mod tests {
 
     #[test]
     fn detects_with_checksums() {
+        assert_eq!(detect("IBAN DE89 3704 0044 0532 0130 00 please"), vec![PiiKind::Iban]);
         assert_eq!(detect("IBAN DE89 3704 0044 0532 0130 00 bitte"), vec![PiiKind::Iban]);
         assert!(detect("Ticket DE12 3456 7890 1234 5678 90").is_empty(), "wrong checksum is not an IBAN");
-        assert_eq!(detect("Karte 4111 1111 1111 1111"), vec![PiiKind::CreditCard]);
-        assert!(detect("Deal über 80000 Euro, Port 51820").is_empty());
-        assert_eq!(detect("schreib an sven@acme.example"), vec![PiiKind::Email]);
-        assert_eq!(detect("ruf +49 221 1234567 an"), vec![PiiKind::Phone]);
+        assert_eq!(detect("Card 4111 1111 1111 1111"), vec![PiiKind::CreditCard]);
+        assert!(detect("Deal over 80000 euros, port 51820").is_empty());
+        assert_eq!(detect("write to sven@acme.example"), vec![PiiKind::Email]);
+        assert_eq!(detect("call +49 221 1234567"), vec![PiiKind::Phone]);
     }
 }

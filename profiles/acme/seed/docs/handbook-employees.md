@@ -1,44 +1,44 @@
 ---
-title: Mitarbeiterhandbuch der Acme GmbH
+title: Acme GmbH Employee Handbook
 owner: hr
 version: "2026.2"
 ---
-# Mitarbeiterhandbuch
+# Employee Handbook
 
-Dieses Handbuch gilt für alle Mitarbeitenden der Acme GmbH an den Standorten Köln, Hamburg und München.
-Es ersetzt die Fassung 2025.4 und tritt am 1. September 2026 in Kraft.
+This handbook applies to all employees of Acme GmbH at the Cologne, Hamburg and Munich sites.
+It replaces version 2025.4 and takes effect on September 1, 2026.
 
-## Arbeitszeit
+## Working hours
 
-Die regelmäßige Arbeitszeit beträgt 38 Stunden pro Woche. Kernarbeitszeit ist montags bis donnerstags
-von 10:00 bis 15:00 Uhr und freitags von 10:00 bis 13:00 Uhr. Überstunden werden auf dem Arbeitszeitkonto
-erfasst und können bis zu 40 Stunden angespart werden.
+Regular working time is 38 hours per week. Core hours are Monday to Thursday from 10:00 to 15:00
+and Friday from 10:00 to 13:00. Overtime is recorded on the working time account and up to 40 hours
+can be accrued.
 
-## Mobiles Arbeiten
+## Remote work
 
-Mobiles Arbeiten ist an bis zu drei Tagen pro Woche möglich. Für Arbeit aus dem EU-Ausland gilt eine Grenze
-von 20 Arbeitstagen pro Kalenderjahr; die Anmeldung erfolgt mindestens zwei Wochen vorher über ein Ticket an HR.
+Remote work is possible on up to three days per week. Work from another EU country is limited to
+20 working days per calendar year; register it at least two weeks in advance with a ticket to HR.
 <!-- page -->
-## Urlaub
+## Vacation
 
-Vollzeitbeschäftigte erhalten 30 Urlaubstage pro Kalenderjahr. Resturlaub verfällt am 31. März des Folgejahres.
-Urlaubsanträge werden im HR-Portal gestellt und von der direkten Führungskraft genehmigt.
+Full-time employees get 30 vacation days per calendar year. Remaining vacation expires on March 31 of the
+following year. Vacation requests are made in the HR portal and approved by your direct manager.
 
-## Krankmeldung
+## Sick leave
 
-Eine Krankmeldung erfolgt am ersten Tag bis 9:30 Uhr an die Führungskraft. Ab dem dritten Kalendertag ist eine
-Arbeitsunfähigkeitsbescheinigung erforderlich; sie wird elektronisch von der Krankenkasse abgerufen.
+Report sick to your manager by 9:30 on the first day. From the third calendar day a doctor's sick note is
+required; it is retrieved electronically from the health insurer.
 
-## IT-Support
+## IT support
 
-Für IT-Probleme öffnen Sie ein Ticket im Helpdesk. Dringende Störungen melden Sie telefonisch unter der
-Durchwahl 4444. Passwörter werden niemals per Chat oder E-Mail weitergegeben.
+For IT problems, open a ticket in the helpdesk. Report urgent outages by phone on extension 4444.
+Passwords are never shared by chat or email.
 <!-- page -->
-## Reisen
+## Travel
 
-Dienstreisen werden vorab im Reiseportal beantragt. Bahnfahrten über 4 Stunden dürfen in der 1. Klasse gebucht
-werden. Details regelt die Reiserichtlinie der Finanzabteilung.
+Business trips are requested in advance in the travel portal. Train journeys over 4 hours may be booked in
+first class. The finance department's travel policy has the details.
 
-## Ansprechpartner
+## Contacts
 
-Personalfragen: HR-Team (hr@acme.example). IT: Helpdesk (Durchwahl 4444). Datenschutz: datenschutz@acme.example.
+HR questions: HR team (hr@acme.example). IT: helpdesk (extension 4444). Data protection: privacy@acme.example.

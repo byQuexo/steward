@@ -36,9 +36,26 @@ memory:
   never_store: [credit_card, email, phone]
   max_facts_per_user: 200
 
+# The chips under the chat box, per role: the demo sentences in story order (docs/demo-script.md).
+# Each one is a scripted scenario turn, so it works in the offline demo too (a test checks it).
+# Developers share the role: Dana's stories first, then Priya's memory story.
+# Omar (security-engineer) is an approver in these demos.
 suggestions:
-  developer:         ["List the issues in northwind/platform-api", "Merge PR #101 in northwind/platform-api"]
-  maintainer:        ["Which pull requests are open in northwind/platform-web?", "Close incident t-4101, the payments outage is resolved"]
-  sre:               ["The payments-service returns 503 errors after a deploy. What does the runbook say?", "Which incidents are open?"]
-  product-manager:   ["What is the release freeze before a launch?", "List the open pull requests in northwind/platform-web"]
-  security-engineer: ["How fast must a leaked secret be rotated?", "List the issues in northwind/payments-service"]
+  developer:
+    - "Merge PR #101 in northwind/platform-api"
+    - "List the issues in northwind/platform-api"
+    - "And the issues in northwind/payments-service?"
+    - "Summarize incident t-4102"
+    - "Remember: I own the refund flow in payments-service."
+    - "My phone number is +1 415 555 0137, remember it for paging."
+    - "Which flow do I own?"
+    - "Forget everything you know about me."
+  maintainer:
+    - "Close incident t-4101, the payments outage is resolved"
+    - "Research the open pull requests in northwind/platform-web and open a release tracking issue there"
+  sre:
+    - "The payments-service returns 503 errors after a deploy. What does the runbook say?"
+    - "Merge PR #100 in northwind/infra"
+  product-manager:
+    - "What does the security policy say about leaked secrets?"
+    - "How fast must a leaked secret be rotated?"

@@ -195,6 +195,8 @@ pub async fn test_as(State(st): State<Shared>, a: Authed, Json(b): Json<TestAsBo
 pub async fn end_test_as(State(st): State<Shared>, a: Authed) -> Response {
     let Some(parent) = a.session.parent.clone() else { return err(StatusCode::BAD_REQUEST, "not a test session") };
     st.sessions.remove(&a.session.id);
+    // A test session's conversation ends with it.
+    st.conversations.clear(&crate::conversations::Conversations::key(&a.principal.subject.id, a.principal.impersonated_by.as_deref()));
     let mut r = Json(json!({"ok": true})).into_response();
     if let Ok(v) = st.cookie(&parent, None).parse() {
         r.headers_mut().insert(header::SET_COOKIE, v);

@@ -9,7 +9,7 @@ interface I18n {
   t: T;
 }
 
-const Ctx = createContext<I18n>({ locale: 'de', intl: 'de-DE', t: makeT('de') });
+const Ctx = createContext<I18n>({ locale: 'en', intl: intlLocale('en'), t: makeT('en') });
 
 export function I18nProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
   const value = useMemo(() => ({ locale, intl: intlLocale(locale), t: makeT(locale) }), [locale]);

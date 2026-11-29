@@ -88,6 +88,8 @@ def hr(cfg: dict[str, Any], demo: list[dict[str, Any]], seed: int, locale: str) 
     title_rng = random.Random(seed * 10 + 7)
     # Fixed HR records for demo users (optional), e.g. `hr: { band: E5, salary: 128000 }`.
     fixed = {u["id"]: u.get("hr") or {} for u in cfg.get("demo_users", [])}
+    locations = section.get("locations") or ["Cologne", "Hamburg", "Munich"]
+    absence_kinds = section.get("absence_kinds") or ["Vacation", "Training", "Parental leave"]
     for unit in section["units"]:
         people = []
         for u in demo_by_unit.get(unit, []):
@@ -100,13 +102,13 @@ def hr(cfg: dict[str, Any], demo: list[dict[str, Any]], seed: int, locale: str) 
             band = rng.choice(list(bands))
             lo, hi = bands[band]
             start = BASE_DATE - timedelta(days=rng.randint(60, 3650))
-            location = rng.choice(["Köln", "Hamburg", "München"])
+            location = rng.choice(locations)
             salary = int(round(rng.uniform(lo, hi) / 500.0) * 500)
             if login and fixed.get(login):
                 band = fixed[login].get("band", band)
                 salary = int(fixed[login].get("salary", salary))
             if title is None:
-                options = (titles.get(unit) or {}).get(band) or [f"Mitarbeiter:in {unit}"]
+                options = (titles.get(unit) or {}).get(band) or [f"Employee ({unit})"]
                 title = gendered(title_rng.choice(options), name, fake)
             employees.append(
                 {
@@ -130,7 +132,7 @@ def hr(cfg: dict[str, Any], demo: list[dict[str, Any]], seed: int, locale: str) 
             {
                 "employee_id": e["id"],
                 "unit": e["unit"],
-                "kind": rng.choice(["Urlaub", "Fortbildung", "Elternzeit"]),
+                "kind": rng.choice(absence_kinds),
                 "from": start.isoformat(),
                 "to": (start + timedelta(days=rng.randint(1, 14))).isoformat(),
             }
@@ -189,6 +191,10 @@ def tickets(cfg: dict[str, Any], demo: list[dict[str, Any]], seed: int, locale: 
     requesters = [u["id"] for u in demo]
     out = []
     fixed_ids = {t["id"] for t in section.get("fixed", [])}
+    # Status and priority words are data (the profile's language); the defaults are the
+    # original German ones, so profiles without these keys keep their records.
+    statuses = section.get("statuses") or ["offen", "offen", "in Arbeit", "geschlossen"]
+    priorities = section.get("priorities") or ["niedrig", "mittel", "hoch"]
     for t in section.get("fixed", []):
         out.append(
             {
@@ -198,20 +204,14 @@ def tickets(cfg: dict[str, Any], demo: list[dict[str, Any]], seed: int, locale: 
                 "category": t["category"],
                 "requester": t["requester"],
                 "assignee": rng.choice(it_people) if it_people else None,
-                "status": "offen",
-                "priority": "hoch",
+                "status": statuses[0],
+                "priority": priorities[-1],
                 "created": (BASE_DATE - timedelta(days=1)).isoformat(),
                 "comments": [],
             }
         )
     n = 2001
-    titles = {
-        "VPN": ["VPN trennt alle paar Minuten", "Kein Zugriff auf Intranet über VPN"],
-        "Hardware": ["Notebook-Akku hält nur eine Stunde", "Monitor flackert"],
-        "Zugang": ["Zugriff auf Laufwerk Vertrieb benötigt", "Passwort abgelaufen"],
-        "Software": ["Excel stürzt beim Öffnen ab", "Lizenz für Acme Insight fehlt"],
-        "Drucker": ["Scanner sendet keine E-Mails", "Toner leer im 2. OG"],
-    }
+    titles = section.get("titles") or {}
     while len(out) < section["count"]:
         while f"t-{n}" in fixed_ids:
             n += 1
@@ -219,13 +219,13 @@ def tickets(cfg: dict[str, Any], demo: list[dict[str, Any]], seed: int, locale: 
         out.append(
             {
                 "id": f"t-{n}",
-                "title": rng.choice(titles.get(cat, [f"Problem mit {cat}"])),
+                "title": rng.choice(titles.get(cat, [f"Problem with {cat}"])),
                 "body": fake.paragraph(nb_sentences=3),
                 "category": cat,
                 "requester": rng.choice(requesters),
                 "assignee": rng.choice(it_people) if it_people else None,
-                "status": rng.choice(["offen", "offen", "in Arbeit", "geschlossen"]),
-                "priority": rng.choice(["niedrig", "mittel", "hoch"]),
+                "status": rng.choice(statuses),
+                "priority": rng.choice(priorities),
                 "created": (BASE_DATE - timedelta(days=rng.randint(1, 60))).isoformat(),
                 "comments": [],
             }

@@ -1,11 +1,11 @@
 name: crm
 title: CRM
-description: Accounts und Deals pro Mandant.
+description: Accounts and deals per tenant.
 server: { builtin: crm }
 data: data/crm.json
 tools:
-  list_deals:   { scopes: [crm:read], tags: [tenant-scoped], description: "Deals eines Mandanten auflisten." }
-  get_deal:     { scopes: [crm:read], tags: [tenant-scoped], description: "Einen Deal lesen." }
-  update_deal:  { scopes: [crm:write], sensitivity: write, tags: [tenant-scoped], description: "Betrag oder Stufe eines Deals ändern." }
-  export_deals: { scopes: [crm:export], tags: [tenant-scoped, bulk], description: "Alle Deals eines Mandanten als CSV." }
-  query:        { scopes: [crm:read], tags: [tenant-scoped], description: "Lesende SQL-Abfrage auf deals und accounts eines Mandanten." }
+  list_deals:   { scopes: [crm:read], tags: [tenant-scoped], description: "List the deals of a tenant." }
+  get_deal:     { scopes: [crm:read], tags: [tenant-scoped], description: "Read one deal." }
+  update_deal:  { scopes: [crm:write], sensitivity: write, tags: [tenant-scoped], description: "Change the amount or stage of a deal." }
+  export_deals: { scopes: [crm:export], tags: [tenant-scoped, bulk], description: "All deals of a tenant as CSV." }
+  query:        { scopes: [crm:read], tags: [tenant-scoped], description: "Read-only SQL query over a tenant's deals and accounts." }

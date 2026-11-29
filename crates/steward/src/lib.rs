@@ -9,6 +9,7 @@
 pub mod admin;
 pub mod app;
 pub mod chat;
+pub mod conversations;
 pub mod delegate;
 pub mod dev;
 pub mod inbox;

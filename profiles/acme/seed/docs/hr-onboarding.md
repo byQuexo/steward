@@ -1,21 +1,21 @@
 ---
-title: Onboarding-Checkliste
+title: Onboarding Checklist
 owner: hr
 version: "2026.1"
 ---
-# Onboarding-Checkliste
+# Onboarding Checklist
 
-## Vor dem ersten Tag
+## Before the first day
 
-HR verschickt den Arbeitsvertrag spätestens vier Wochen vor Beginn. Die IT richtet den Account drei Werktage vor
-dem Start ein; das Notebook liegt am ersten Tag am Empfang bereit.
+HR sends the employment contract no later than four weeks before the start date. IT sets up the account
+three working days before the start; the laptop is ready at reception on the first day.
 
-## Erste Woche
+## First week
 
-Am ersten Tag findet um 9:00 Uhr die Begrüßung durch HR statt. Jede neue Person bekommt eine Buddy-Person aus dem
-eigenen Team. Die Pflichtschulungen Datenschutz und Informationssicherheit sind innerhalb von 14 Tagen abzuschließen.
+On the first day, HR welcomes new joiners at 9:00. Every new person gets a buddy from their own team.
+The mandatory data protection and information security trainings are completed within 14 days.
 <!-- page -->
-## Probezeit
+## Probation
 
-Die Probezeit beträgt sechs Monate. Nach drei Monaten findet ein Zwischengespräch statt, nach fünf Monaten das
-Abschlussgespräch mit der Führungskraft und HR.
+The probation period is six months. A mid-term review takes place after three months, and the final
+review with the manager and HR after five months.

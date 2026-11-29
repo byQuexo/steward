@@ -1,8 +1,8 @@
 name: jira
 title: Jira (Mock)
-description: Projekt-Issues. Ein Mock aus Seed-Daten; ein echtes Jira wird per URL angebunden.
+description: Project issues. A mock built from seed data; a real Jira is connected by URL.
 server: { builtin: jira }
 data: data/jira.json
 tools:
-  list_issues:  { scopes: [jira:read], description: "Issues eines Projekts." }
-  create_issue: { scopes: [jira:write], sensitivity: write, description: "Ein Issue anlegen." }
+  list_issues:  { scopes: [jira:read], description: "Issues of a project." }
+  create_issue: { scopes: [jira:write], sensitivity: write, description: "Create an issue." }

@@ -11,6 +11,7 @@ import type {
   Connector,
   Costs,
   Effective,
+  History,
   Info,
   KillMode,
   Me,
@@ -80,10 +81,12 @@ export const api = {
   info: () => get<Info>('/api/info'),
   me: () => get<Me>('/api/me'),
   devLogin: (user: string) => post<{ ok: boolean; user: string }>('/api/dev-login', { user }),
-  logout: () => post<{ ok: boolean }>('/api/logout'),
+  /** `redirect`: the identity provider's logout page (OIDC), to end single sign-on too. */
+  logout: () => post<{ ok: boolean; redirect?: string | null }>('/api/logout'),
 
-  history: () => get<{ messages: { role: 'user' | 'assistant'; text: string }[] }>('/api/chat/history'),
+  history: () => get<History>('/api/chat/history'),
   clearHistory: () => del<{ ok: boolean }>('/api/chat/history'),
+  cancelTurn: (id: string) => post<{ ok: boolean; withdrawn: string[] }>(`/api/chat/turns/${encodeURIComponent(id)}/cancel`),
 
   approvals: () => get<Approvals>('/api/approvals'),
   decide: (id: string, decision: 'approve' | 'deny', reason?: string) =>
@@ -117,11 +120,13 @@ export const api = {
 
 /**
  * `POST /api/chat`: run one turn and stream its events. Resolves when the stream ends
- * (after `done`), rejects on HTTP errors (409 while another turn runs in this session).
+ * (after `done`), rejects on HTTP errors (409 while another turn runs in this conversation).
+ * The turn runs on the server whatever happens to this stream; `onTurn` gets its id so the
+ * caller can follow it again (`followTurn`) or cancel it.
  */
 export async function streamChat(
   message: string,
-  opts: { signal?: AbortSignal; onEvent: (e: ChatEvent) => void },
+  opts: { signal?: AbortSignal; onEvent: (e: ChatEvent) => void; onTurn?: (id: string) => void },
 ): Promise<void> {
   const r = await fetch('/api/chat', {
     method: 'POST',
@@ -130,6 +135,25 @@ export async function streamChat(
     body: JSON.stringify({ message }),
     signal: opts.signal,
   });
+  const turn = r.headers.get('x-steward-turn');
+  if (turn) opts.onTurn?.(turn);
+  await readChatStream(r, opts);
+}
+
+/**
+ * `GET /api/chat/turns/{id}/events`: a turn's events from the first one, then live until it
+ * ends. For a turn started before a reload or a logout.
+ */
+export async function followTurn(id: string, opts: { signal?: AbortSignal; onEvent: (e: ChatEvent) => void }): Promise<void> {
+  const r = await fetch(`/api/chat/turns/${encodeURIComponent(id)}/events`, {
+    credentials: 'same-origin',
+    headers: { Accept: 'text/event-stream' },
+    signal: opts.signal,
+  });
+  await readChatStream(r, opts);
+}
+
+async function readChatStream(r: Response, opts: { signal?: AbortSignal; onEvent: (e: ChatEvent) => void }): Promise<void> {
   if (!r.ok) {
     if (r.status === 401) onUnauthorized?.();
     throw await errorFrom(r);

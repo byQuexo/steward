@@ -3,7 +3,7 @@
     "id": "hanna",
     "name": "Hanna Schmidt",
     "email": "hanna@acme.example",
-    "title": "HR-Referentin",
+    "title": "HR Specialist",
     "roles": [
       "hr-member"
     ],
@@ -27,7 +27,7 @@
     "id": "henrik",
     "name": "Henrik Wagner",
     "email": "henrik@acme.example",
-    "title": "Leiter Personal",
+    "title": "Head of HR",
     "roles": [
       "hr-lead"
     ],
@@ -78,7 +78,7 @@
     "id": "sara",
     "name": "Sara Yilmaz",
     "email": "sara@acme.example",
-    "title": "Vertriebsleiterin",
+    "title": "Head of Sales",
     "roles": [
       "sales-lead"
     ],
@@ -106,7 +106,7 @@
     "id": "ivo",
     "name": "Ivo Peters",
     "email": "ivo@acme.example",
-    "title": "IT-Support",
+    "title": "IT Support",
     "roles": [
       "it-member"
     ],
@@ -130,7 +130,7 @@
     "id": "ines",
     "name": "Ines Hoffmann",
     "email": "ines@acme.example",
-    "title": "IT-Administratorin",
+    "title": "IT Administrator",
     "roles": [
       "it-admin"
     ],
@@ -154,7 +154,7 @@
     "id": "fiona",
     "name": "Fiona Lang",
     "email": "fiona@acme.example",
-    "title": "Controllerin",
+    "title": "Controller",
     "roles": [
       "finance"
     ],

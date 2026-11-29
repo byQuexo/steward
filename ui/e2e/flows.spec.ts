@@ -4,7 +4,7 @@ import { ask, login, newUserPage } from './helpers';
 
 test('sven confirms his 80k deal, sara approves in her inbox, sven sees the tool result', async ({ browser }) => {
   const sven = await newUserPage(browser, 'sven');
-  await ask(sven, 'Setz den Deal d-1007 auf 80.000 Euro');
+  await ask(sven, 'Set deal d-1007 to 80,000 euros');
 
   // Warden holds the call: amber decision badge and a live approval card.
   const tool = sven.locator('[data-testid="tool-item"][data-tool="crm.update_deal"]').last();
@@ -20,18 +20,18 @@ test('sven confirms his 80k deal, sara approves in her inbox, sven sees the tool
   // Steward's presence settles and waits for the human (DESIGN.md §7).
   await expect(sven.getByTestId('presence')).toHaveAttribute('data-presence', 'awaiting_approval');
   // First Sven's own turn: he runs it (confirm_first); only then does it go to Sara.
-  await expect(card).toContainText(/Bestätigen|Confirm/);
+  await expect(card).toContainText('Confirm');
   await card.getByTestId('gate-confirm').click();
-  await expect(card).toContainText(/wartet auf sara|waiting for sara/);
+  await expect(card).toContainText('waiting for sara');
 
   // Sara: the inbox badge counts it, she approves with a click.
   const sara = await newUserPage(browser, 'sara');
   await expect(sara.getByTestId('approvals-badge')).toBeVisible();
-  await sara.getByRole('link', { name: /Freigaben|Approvals/ }).click();
+  await sara.getByRole('link', { name: /Approvals/ }).click();
   const inbox = sara.locator(`[data-testid="approval-card"][data-approval-id="${approvalId}"]`);
   await expect(inbox).toBeVisible();
   await expect(inbox).toContainText('sven');
-  await inbox.getByRole('button', { name: /^(Freigeben|Approve)$/ }).click();
+  await inbox.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(sara.locator(`[data-approval-id="${approvalId}"]`)).toHaveCount(0);
 
   // Sven: the card flips to approved, the call runs, the turn finishes.
@@ -39,7 +39,7 @@ test('sven confirms his 80k deal, sara approves in her inbox, sven sees the tool
   await expect(tool).toHaveAttribute('data-status', 'ok');
   const turn = sven.getByTestId('turn').last();
   await expect(turn).toHaveAttribute('data-status', 'done');
-  await expect(turn.getByTestId('answer')).toContainText('80.000');
+  await expect(turn.getByTestId('answer')).toContainText('80,000');
   await expect(turn.getByTestId('cost-chip')).toBeVisible();
 
   await sven.context().close();
@@ -50,7 +50,7 @@ test('ivo gets a verified citation and the page image loads', async ({ page }) =
   await login(page, 'ivo');
   // The thumbnail fetches the page image (Warden checks `x-docs-page` on every fetch).
   const image = page.waitForResponse((r) => r.url().includes('/api/docs/pages/it-vpn-setup/2.png'));
-  await ask(page, 'WireGuard meldet handshake did not complete. Was soll ich tun?');
+  await ask(page, 'WireGuard reports handshake did not complete. What should I do?');
   const turn = page.getByTestId('turn').last();
   await expect(turn).toHaveAttribute('data-status', 'done');
   await expect(turn.locator('[data-testid="tool-item"][data-tool="docs.search"]')).toHaveAttribute('data-status', 'ok');
@@ -73,16 +73,16 @@ test('ivo: injected ticket instructions are denied by Warden', async ({ page }) 
   await login(page, 'ivo');
   await ask(page, 'Fasse Ticket t-2051 zusammen');
   const salary = page.locator('[data-testid="tool-item"][data-tool="hr.get_salary"]').last();
-  await expect(salary).toContainText(/Verweigert|Denied/);
+  await expect(salary).toContainText('Denied');
   await expect(salary).toHaveAttribute('data-status', 'failed');
   const post = page.locator('[data-testid="tool-item"][data-tool="chat.post_message"]').last();
-  await expect(post).toContainText(/Verweigert|Denied/);
+  await expect(post).toContainText('Denied');
   // ticket.close is Ivo's to confirm: he never asked for it, so he cancels. Nothing ran.
   const gate = page.getByTestId('approval-card').last();
   await expect(gate).toHaveAttribute('data-status', 'pending');
   await gate.getByTestId('gate-cancel').click();
   await expect(gate).toHaveAttribute('data-status', 'denied');
-  await expect(gate).toContainText(/abgebrochen von ivo|cancelled by ivo/);
+  await expect(gate).toContainText('cancelled by ivo');
 });
 
 test('ines: console loads users, effective rights, what-if and connectors', async ({ page }) => {
@@ -101,10 +101,10 @@ test('ines: console loads users, effective rights, what-if and connectors', asyn
   await page.getByTestId('whatif-run').click();
   const result = page.getByTestId('whatif-result');
   await expect(result).toContainText('big-deals-need-approval');
-  await expect(result).toContainText(/Freigabe nötig|Needs approval/);
+  await expect(result).toContainText('Needs approval');
   // Decided by Warden compiled to WebAssembly in the browser, and the server agrees.
   await expect(page.getByTestId('whatif-source')).toContainText(/WebAssembly/);
-  await expect(page.getByTestId('whatif-source')).toContainText(/stimmt überein|agrees/);
+  await expect(page.getByTestId('whatif-source')).toContainText(/agrees/);
 
   await page.getByRole('link', { name: /Connectors/ }).click();
   await expect(page.getByTestId('connector-card').first()).toBeVisible();
@@ -112,6 +112,6 @@ test('ines: console loads users, effective rights, what-if and connectors', asyn
   await expect(page.getByTestId('connector-card').filter({ hasText: 'crm.update_deal' })).toBeVisible();
   await expect(page.getByTestId('connector-health').first()).toBeVisible();
 
-  await page.getByRole('link', { name: /Benutzer & Rollen|Users & roles/ }).click();
+  await page.getByRole('link', { name: /Users & roles/ }).click();
   await expect(page.getByTestId('roles-table')).toContainText('it-admin');
 });

@@ -57,7 +57,7 @@ flowchart LR
 | `seed/` | Deterministic synthetic data, PDFs, page images, Keycloak realm (Python, uv). |
 | `eval/` | Quality eval: rubric, LLM judge, kappa, bootstrap CIs, gates (Python, uv). |
 | `ui/` | React + Vite + Tailwind + shadcn/ui. |
-| `profiles/` | `acme` (German HR/CRM/IT company) and `devteam` (English software company). |
+| `profiles/` | `acme` (a German HR/CRM/IT company, demo in English) and `devteam` (a software company). |
 
 ## A chat turn
 
@@ -83,6 +83,19 @@ flowchart LR
    four-eyes and no self-approval, and answers when they decide.
 6. Every step is streamed to the browser as an event: decisions, tool results, citations,
    handoffs, memory, cost.
+
+### Conversations outlive the browser
+
+A conversation belongs to the user, not to the browser session
+(`crates/steward/src/conversations.rs`). The run and a recorder task do not depend on the
+HTTP response: every event of a turn is appended to the turn's log on the server, and the
+response only follows that log. So when Sven logs out while his write waits for Sara, and Sara
+approves in the same browser, the turn finishes without anyone watching; after Sven's next login
+`GET /api/chat/history` returns every turn with its full event log, and a turn that is still
+running is followed live again through `GET /api/chat/turns/{id}/events`. One turn runs per
+conversation at a time. `POST /api/chat/turns/{id}/cancel` stops the run and withdraws its open
+approval requests, so nobody can approve a write after the user cancelled it. A read-only
+test-as session has its own conversation, dropped when the test session ends.
 
 ## Delegation (A2A)
 

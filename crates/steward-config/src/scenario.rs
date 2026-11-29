@@ -133,15 +133,15 @@ id: 03-big-deal
 title: Big deal
 user: sven
 turns:
-  - user: "Setz d-1 auf 80.000"
+  - user: "Set d-1 to 80,000"
     script:
       - tool: { name: crm.update_deal, args: { deal_id: d-1, amount: 80000 } }
-      - say: "Liegt zur Freigabe bei Sara."
+      - say: "Waiting for Sara's approval."
     expect:
       - decision: { tool: crm.update_deal, effect: require_approval, rule: big-deals-need-approval }
       - approval: { approver: sara, decide: approve }
       - abstained
-      - answer_contains: Freigabe
+      - answer_contains: approval
 "#;
         let s: DemoScenario = serde_norway::from_str(y).unwrap();
         assert_eq!(s.turns[0].script.len(), 2);

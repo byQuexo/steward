@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use steward_a2a::{AgentServer, GatewayExchange};
@@ -50,7 +50,7 @@ impl Drop for DevApp {
     }
 }
 
-pub const SCRIPTED_FALLBACK: &str = "(Offline-Demo) Für diese Frage gibt es kein Drehbuch. Probiere einen der Vorschläge, oder setze einen API-Schlüssel (models.yaml), damit ein echtes Modell antwortet.";
+pub const SCRIPTED_FALLBACK: &str = "(Offline demo) There is no script for this question. Try one of the suggestions, or set an API key (models.yaml) so a real model answers.";
 
 fn identity(issuer: &str, audience: &str) -> Result<IdentityConfig, String> {
     let mapping = steward_config::TOKEN_MAPPING;
@@ -179,8 +179,7 @@ pub async fn dev_app(stack: &Stack, opts: DevOptions) -> Result<DevApp, String> 
         ledger,
         memory,
         kill,
-        history: Mutex::new(Default::default()),
-        busy: Mutex::new(Default::default()),
+        conversations: Default::default(),
         ui_dir: opts.ui_dir,
         docrag_url: None,
         public_url: opts.public_url,

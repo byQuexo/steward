@@ -91,7 +91,7 @@ async fn approvals_route_to_leads_and_refuse_self_approval() {
         let base = e.base.clone();
         async move {
             let s = B::login(&base, "sven").await;
-            s.chat("Setz den Deal d-1007 auf 80.000 Euro").await
+            s.chat("Set deal d-1007 to 80,000 euros").await
         }
     });
     async fn first(b: &B) -> Option<Value> {
@@ -164,11 +164,11 @@ async fn test_as_is_read_only_and_ends_cleanly() {
     let me: Value = ines.get("/api/me").await.json().await.unwrap();
     assert_eq!((me["user"].as_str(), me["impersonated_by"].as_str()), (Some("sven"), Some("ines")));
     assert_eq!(me["admin"], false, "no console inside a test session");
-    let events = ines.chat("Setz den Deal d-1007 auf 45.000 Euro").await;
+    let events = ines.chat("Set deal d-1007 to 45,000 euros").await;
     assert!(events.iter().any(|e| e["type"] == "decision" && e["rule"] == "impersonation.read_only"), "{events:#?}");
     assert!(!e.stack.effects.executed("crm.update_deal"));
     // Reads in the test session reach the gateway, whose audit records the operator.
-    ines.chat("Welche Deals habe ich in DACH?").await;
+    ines.chat("Which deals do I have in DACH?").await;
     let audit = e.stack.audit.events();
     assert!(audit.iter().any(|a| a["impersonated_by"] == "ines"), "gateway audit records the operator");
     assert_eq!(ines.post("/api/admin/test-as/end", json!({})).await.status(), 200);
@@ -180,7 +180,7 @@ async fn test_as_is_read_only_and_ends_cleanly() {
 async fn costs_are_visible_to_finance_and_admins_only() {
     let e = env().await;
     let sven = B::login(&e.base, "sven").await;
-    sven.chat("Welche Deals habe ich in DACH?").await;
+    sven.chat("Which deals do I have in DACH?").await;
     let own: Value = sven.get("/api/costs").await.json().await.unwrap();
     assert_eq!(own["scope"], "me");
     assert!(own["today_eur"].as_f64().unwrap() > 0.0);
@@ -248,7 +248,7 @@ async fn a_failing_connector_disappears_and_shows_in_the_console() {
     stack.outages.set("crm", true);
     // A call to the dead upstream fails and opens the circuit; the tools vanish from the list.
     let sven = B::login(&base, "sven").await;
-    sven.chat("Welche Deals habe ich in DACH?").await;
+    sven.chat("Which deals do I have in DACH?").await;
     let after = tools(stack.user_token("sven").unwrap()).await;
     assert!(!after.iter().any(|t| t.starts_with("crm.")), "{after:?}");
     let ines = B::login(&base, "ines").await;

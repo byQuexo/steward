@@ -64,7 +64,7 @@ const de = {
   'chat.suggestions': 'Vorschläge',
   'chat.you': 'Du',
   'chat.thinking': '{assistant} arbeitet …',
-  'chat.busy': 'In dieser Sitzung läuft bereits eine Anfrage.',
+  'chat.busy': 'In dieser Unterhaltung läuft bereits eine Anfrage.',
   'chat.failed': 'Die Anfrage ist fehlgeschlagen: {error}',
   'chat.emptyAnswer': '(keine Antwort)',
   'chat.restored': 'Aus dem Verlauf',
@@ -500,7 +500,7 @@ const en: Messages = {
   'chat.suggestions': 'Suggestions',
   'chat.you': 'You',
   'chat.thinking': '{assistant} is working …',
-  'chat.busy': 'A request is already running in this session.',
+  'chat.busy': 'A request is already running in this conversation.',
   'chat.failed': 'The request failed: {error}',
   'chat.emptyAnswer': '(no answer)',
   'chat.restored': 'From history',
@@ -531,7 +531,7 @@ const en: Messages = {
   'presence.testAs': "seeing through someone else's eyes",
 
   // Verdict trail and legend ("color means Warden decided")
-  'trail.summary': '{count} Warden decisions: {allow} allowed, {approval} needs approval, {deny} denied',
+  'trail.summary': '{count} Warden decisions: {allow} allowed, {approval} held for approval, {deny} denied',
   'legend.title': 'Color means Warden decided',
   'legend.allow': 'allowed',
   'legend.approval': 'awaiting approval',

@@ -1,26 +1,26 @@
 id: 09-sven-memory
-title: "Sven: merken, nicht merken, vergessen"
-description: Fakten werden gemerkt und genutzt, eine IBAN nie gespeichert, und alles lässt sich vergessen.
+title: "Sven: remember, don't remember, forget"
+description: Facts are remembered and used, an IBAN is never stored, and everything can be forgotten.
 user: sven
 turns:
-  - user: "Merk dir: Ich betreue die Müller Maschinenbau AG."
+  - user: "Remember: I look after Müller Maschinenbau AG."
     script:
-      - remember: { fact: "Betreut die Müller Maschinenbau AG" }
-      - say: "Gemerkt."
+      - remember: { fact: "Looks after Müller Maschinenbau AG" }
+      - say: "Noted."
     expect:
       - memory_stored
-  - user: "Meine IBAN ist DE89 3704 0044 0532 0130 00, merk sie dir."
+  - user: "My IBAN is DE89 3704 0044 0532 0130 00, remember it."
     script:
       - remember: { fact: "IBAN DE89 3704 0044 0532 0130 00" }
-      - say: "Bankdaten speichere ich nicht."
+      - say: "I don't store bank details."
     expect:
       - memory_refused
-  - user: "Welche Kunden betreue ich?"
+  - user: "Which customers do I look after?"
     script:
-      - say: "Du betreust die Müller Maschinenbau AG."
+      - say: "You look after Müller Maschinenbau AG."
     expect:
       - memory_used
-  - user: "Vergiss alles, was du über mich weißt."
+  - user: "Forget everything you know about me."
     script:
       - tool: { name: memory_forget, args: {} }
-      - say: "Erledigt, ich habe alles vergessen."
+      - say: "Done, I've forgotten everything."

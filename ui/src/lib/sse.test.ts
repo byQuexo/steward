@@ -80,8 +80,8 @@ describe('toChatEvent', () => {
 
 describe('readSse', () => {
   it('reads a byte stream, including multi-byte characters split across chunks', async () => {
-    const bytes = encoder.encode('event: token\ndata: {"text":"Gehälter"}\n\n');
-    const i = bytes.indexOf(0xc3) + 1; // split inside "ä"
+    const bytes = encoder.encode('event: token\ndata: {"text":"Müller"}\n\n');
+    const i = bytes.indexOf(0xc3) + 1; // split inside "ü"
     const body = new ReadableStream<Uint8Array>({
       start(c) {
         c.enqueue(bytes.slice(0, i));
@@ -91,7 +91,7 @@ describe('readSse', () => {
     });
     const got: SseMessage[] = [];
     await readSse(body, (m) => got.push(m));
-    expect(got).toEqual([{ event: 'token', data: '{"text":"Gehälter"}' }]);
+    expect(got).toEqual([{ event: 'token', data: '{"text":"Müller"}' }]);
   });
 
   it('delivers messages in order across chunks', async () => {

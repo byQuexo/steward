@@ -1,20 +1,20 @@
 ---
-title: Reiserichtlinie
+title: Travel Policy
 owner: finance
 version: "2026.1"
 ---
-# Reiserichtlinie
+# Travel Policy
 
-## Verkehrsmittel
+## Transport
 
-Für Strecken unter 600 Kilometern ist die Bahn zu nutzen. Flüge benötigen die vorherige Freigabe der
-Führungskraft. Mietwagen bis Kategorie Kompaktklasse.
+Trips under 600 kilometers are made by train. Flights need the prior approval of your manager.
+Rental cars up to the compact class.
 
-## Übernachtung
+## Accommodation
 
-Die Hotelkosten sind auf 150 Euro pro Nacht begrenzt, in München und Hamburg auf 180 Euro.
+The hotel limit is 150 euros per night, 180 euros in Munich and Hamburg.
 <!-- page -->
-## Spesen
+## Expenses
 
-Das Verpflegungsgeld beträgt 28 Euro für volle Abwesenheitstage und 14 Euro für An- und Abreisetage. Belege werden
-innerhalb von 30 Tagen im Spesentool eingereicht.
+The meal allowance is 28 euros for full days away and 14 euros for travel days. Receipts are submitted in
+the expense tool within 30 days.

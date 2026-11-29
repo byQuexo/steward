@@ -31,3 +31,33 @@ async fn acme_demo_scenarios() {
 async fn devteam_demo_scenarios() {
     replay("devteam").await;
 }
+
+/// The suggestion chips are what presenters tell people to click: each must be a scripted turn,
+/// so it works in the offline demo exactly as rehearsed, and each role must belong to someone.
+fn suggestions_are_scripted(profile: &str) {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../profiles").join(profile);
+    let p = steward_config::Profile::load(&dir).unwrap();
+    let book = steward_agents::scripted::ScriptBook::new(&p.scenarios, "");
+    let scripted: std::collections::HashSet<String> = book.prompts().into_iter().collect();
+    assert!(!p.meta.suggestions.is_empty(), "{profile}: no suggestions");
+    for (role, list) in &p.meta.suggestions {
+        assert!(p.users.iter().any(|u| u.roles.contains(role)), "{profile}: nobody has the role `{role}`");
+        for s in list {
+            let key = steward_agents::scripted::normalize(s);
+            assert!(
+                scripted.contains(&key),
+                "{profile}: the `{role}` suggestion {s:?} has no script, so offline it only gets the fallback"
+            );
+        }
+    }
+}
+
+#[test]
+fn acme_suggestions_are_scripted() {
+    suggestions_are_scripted("acme");
+}
+
+#[test]
+fn devteam_suggestions_are_scripted() {
+    suggestions_are_scripted("devteam");
+}

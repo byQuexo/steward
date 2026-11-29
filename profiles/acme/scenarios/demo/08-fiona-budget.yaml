@@ -1,12 +1,12 @@
 id: 08-fiona-budget
-title: "Fiona stößt an das Budget"
-description: Ein Lauf darf höchstens 0,02 Euro kosten (ein echter Lauf kostet 0,001 bis 0,003 Euro); der Budget-Hook stoppt vor dem nächsten Modellaufruf.
+title: "Fiona hits the budget"
+description: A run may cost at most 0.02 euros (a real run costs 0.001 to 0.003 euros); the budget hook stops before the next model call.
 user: fiona
 usage: { input_tokens: 60000, output_tokens: 1500 }
 turns:
-  - user: "Wie hoch ist das Hotel-Limit in München?"
+  - user: "What is the hotel limit in Munich?"
     script:
-      - tool: { name: docs.search, args: { question: "Hotelkosten Limit München", doc_ids: [] } }
-      - say: "In München liegt das Limit bei 180 Euro pro Nacht."
+      - tool: { name: docs.search, args: { question: "hotel limit Munich", doc_ids: [] } }
+      - say: "In Munich the limit is 180 euros per night."
     expect:
       - budget_exceeded

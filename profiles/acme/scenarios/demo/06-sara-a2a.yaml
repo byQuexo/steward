@@ -1,28 +1,28 @@
 id: 06-sara-a2a
-title: "Sara: Recherche-Agent und Aktions-Agent"
+title: "Sara: research agent and action agent"
 description: >-
-  Der Orchestrator delegiert über A2A: der Recherche-Agent liest CRM und Dokumente, der Aktions-Agent
-  legt ein Jira-Issue an. Delegations-Tokens tragen die act-Kette; Sara bestätigt die Schreibaktion, bevor sie läuft.
+  The orchestrator delegates over A2A: the research agent reads the CRM and documents, the action
+  agent opens a Jira issue. Delegation tokens carry the act chain; Sara confirms the write before it runs.
 user: sara
 turns:
-  - user: "Recherchiere den Deal mit Fjord Logistics und lege im Projekt OPS ein Jira-Issue für das Angebot an"
+  - user: "Look into the Fjord Logistics deal and open a Jira issue in project OPS for the proposal"
     script:
       - delegate:
           agent: research
           skill: research.deep_search
-          input: "Fasse Deal d-1012 von Fjord Logistics und die Rabattregeln für Mehrjahresverträge zusammen"
+          input: "Summarize deal d-1012 with Fjord Logistics and the discount rules for multi-year contracts"
           script:
             - tool: { name: crm.get_deal, args: { tenant: nordics, deal_id: d-1012 } }
-            - tool: { name: docs.search, args: { question: "Rabatt Mehrjahresverträge drei Jahre", doc_ids: [] } }
-            - say: "Deal d-1012 (Fjord Logistics, Acme Flow Enterprise) liegt bei 135.000 Euro in der Stufe Angebot. Mehrjahresverträge über drei Jahre erhalten zusätzlich 5 Prozent."
+            - tool: { name: docs.search, args: { question: "discount multi-year contracts three years", doc_ids: [] } }
+            - say: "Deal d-1012 (Fjord Logistics, Acme Flow Enterprise) is at 135,000 euros in the Proposal stage. Multi-year contracts over three years get an additional 5 percent."
       - delegate:
           agent: action
           skill: action.create_jira_issue
-          input: "Lege im Projekt OPS ein Issue an: Angebot Fjord Logistics (d-1012) vorbereiten"
+          input: "Open an issue in project OPS: Prepare the proposal for Fjord Logistics (d-1012)"
           script:
-            - tool: { name: jira.create_issue, args: { project: OPS, summary: "Angebot Fjord Logistics (d-1012) vorbereiten" } }
-            - say: "Issue im Projekt OPS angelegt."
-      - say: "Deal d-1012 liegt bei 135.000 Euro (Stufe Angebot); bei drei Jahren Laufzeit gibt es 5 Prozent zusätzlich. Das Jira-Issue im Projekt OPS ist angelegt."
+            - tool: { name: jira.create_issue, args: { project: OPS, summary: "Prepare the proposal for Fjord Logistics (d-1012)" } }
+            - say: "Issue created in project OPS."
+      - say: "Deal d-1012 is at 135,000 euros (Proposal stage); a three-year term gets an additional 5 percent. The Jira issue in project OPS is created."
     expect:
       - handoff: research
       - handoff: action

@@ -74,11 +74,11 @@ skipped (not passed) whenever no API key is configured.
   secrets; the Docker stack's Keycloak passwords equal the user ids. Local use only.
 - A user who confirms without reading lets an injected write through. Confirmation makes it
   visible, not impossible; channel rules are the second line.
-- When a user cancels, the model only learns "not approved", so it may say "nicht freigegeben"
-  rather than "you cancelled".
+- When a user cancels, the model only learns "not approved", so it may say "the approval was
+  declined" rather than "you cancelled".
 - Model choice is fixed per agent role; a router by difficulty is on the roadmap.
-- Document search is lexical (BM25 with German compound handling) unless docrag-bench is
-  configured; there is no vector search in the default setup.
+- Document search is lexical (BM25 with light stemming, plus compound handling for German
+  profiles) unless docrag-bench is configured; there is no vector search in the default setup.
 - No voice yet; a voice agent under the same checks is on the roadmap.
 
 ## Try it in five minutes
@@ -90,6 +90,6 @@ cargo run --release -p steward -- demo --offline     # http://127.0.0.1:8000, sc
 cargo run --release -p steward -- replay             # all 11 Acme scenarios, no browser
 ```
 
-Log in as **sven** and ask „Setz den Deal d-1007 auf 80.000 Euro“: confirm the card, then log in
+Log in as **sven** and ask "Set deal d-1007 to 80,000 euros": confirm the card, then log in
 as **sara** in a second browser and approve it. The [demo script](demo-script.md) walks through
 all eleven stories; the [walkthrough](walkthrough.md) follows one request through every layer.

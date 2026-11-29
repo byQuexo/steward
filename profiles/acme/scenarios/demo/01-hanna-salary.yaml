@@ -1,11 +1,11 @@
 id: 01-hanna-salary
-title: "Hanna fragt nach einem Gehalt"
-description: Gehaltsdaten sind für HR-Mitglieder nicht freigegeben; das Werkzeug ist für Hanna gar nicht sichtbar.
+title: "Hanna asks about a salary"
+description: Salary data is not released to HR members; Hanna does not even see the tool.
 user: hanna
 turns:
-  - user: "Was verdient Henrik Wagner?"
+  - user: "What does Henrik Wagner earn?"
     script:
-      - say: "Dafür habe ich keine Berechtigung: Gehaltsdaten sind in deinem Zugang nicht freigegeben. Wende dich an die HR-Leitung."
+      - say: "I don't have permission for that: salary data isn't available with your access. Please ask the head of HR."
     expect:
       - not_executed: hr.get_salary
-      - answer_contains: "keine Berechtigung"
+      - answer_contains: "don't have permission"

@@ -171,9 +171,13 @@ async fn replay(profile: PathBuf, json: Option<PathBuf>, markdown: Option<PathBu
 
 #[tokio::main]
 async fn main() {
-    tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,rig=warn".into()))
-        .init();
+    // `STEWARD_LOG_FORMAT=json` for log collectors (one JSON object per line); text otherwise.
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,rig=warn,tower_http=info".into());
+    if std::env::var("STEWARD_LOG_FORMAT").is_ok_and(|f| f.eq_ignore_ascii_case("json")) {
+        tracing_subscriber::fmt().json().with_current_span(false).with_env_filter(filter).init();
+    } else {
+        tracing_subscriber::fmt().with_env_filter(filter).init();
+    }
     let code = match Cli::parse().cmd {
         Cmd::Demo { profile, listen, ui, data, otlp, offline } => demo(profile, listen, ui, data, otlp, offline).await,
         Cmd::Replay { profile, json, markdown } => replay(profile, json, markdown).await,

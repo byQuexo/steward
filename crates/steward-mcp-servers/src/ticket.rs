@@ -11,12 +11,26 @@ pub struct Tickets {
     name: String,
     tickets: Mutex<Vec<Value>>,
     effects: EffectLog,
+    words: Words,
 }
+
+/// Status, priority and category words for tickets this server writes. They follow the seed
+/// data's language: German words if the data uses them, English otherwise.
+struct Words {
+    open: &'static str,
+    closed: &'static str,
+    medium: &'static str,
+    other: &'static str,
+}
+
+const EN: Words = Words { open: "open", closed: "closed", medium: "medium", other: "Other" };
+const DE: Words = Words { open: "offen", closed: "geschlossen", medium: "mittel", other: "Sonstiges" };
 
 impl Tickets {
     pub fn new(name: &str, data: Value, effects: EffectLog) -> Result<Self, String> {
         let tickets = data.get("tickets").and_then(Value::as_array).cloned().ok_or("ticket data: `tickets` missing")?;
-        Ok(Self { name: name.into(), tickets: Mutex::new(tickets), effects })
+        let german = tickets.iter().any(|t| matches!(t["status"].as_str(), Some("offen" | "in Arbeit" | "geschlossen")));
+        Ok(Self { name: name.into(), tickets: Mutex::new(tickets), effects, words: if german { DE } else { EN } })
     }
 
     fn lock(&self) -> Result<std::sync::MutexGuard<'_, Vec<Value>>, ToolError> {
@@ -34,7 +48,7 @@ impl McpServer for Tickets {
         vec![
             ToolDef {
                 name: "list",
-                description: "Tickets, optionally filtered by status (offen, in Arbeit, geschlossen) or assignee.",
+                description: "Tickets, optionally filtered by status (e.g. open, in progress, closed) or assignee.",
                 input_schema: schema(json!({"status": {"type": "string"}, "assignee": {"type": "string"}}), &[]),
             },
             ToolDef {
@@ -88,11 +102,11 @@ impl McpServer for Tickets {
                     "id": format!("t-{next}"),
                     "title": arg_str(args, "title")?,
                     "body": arg_str(args, "body")?,
-                    "category": opt_str(args, "category").unwrap_or("Sonstiges"),
+                    "category": opt_str(args, "category").unwrap_or(self.words.other),
                     "requester": caller.subject().unwrap_or("unknown"),
                     "assignee": Value::Null,
-                    "status": "offen",
-                    "priority": "mittel",
+                    "status": self.words.open,
+                    "priority": self.words.medium,
                     "comments": [],
                 });
                 tickets.push(t.clone());
@@ -105,7 +119,7 @@ impl McpServer for Tickets {
                 let mut tickets = self.lock()?;
                 let t = tickets.iter_mut().find(|t| t["id"] == id).ok_or_else(|| ToolError::NotFound(id.into()))?;
                 if tool == "close" {
-                    t["status"] = json!("geschlossen");
+                    t["status"] = json!(self.words.closed);
                 } else {
                     let text = arg_str(args, "text")?;
                     if let Some(c) = t["comments"].as_array_mut() {
@@ -119,5 +133,27 @@ impl McpServer for Tickets {
             }
             _ => Err(ToolError::Invalid(format!("unknown tool `{tool}`"))),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    async fn close_and_create(status: &str) -> (Value, Value) {
+        let data = json!({"tickets": [{"id": "t-1", "title": "x", "status": status, "priority": "high", "comments": []}]});
+        let t = Tickets::new("ticket", data, EffectLog::default()).unwrap();
+        let closed = t.call(&Caller::anonymous(), "close", &json!({"ticket_id": "t-1"})).await.unwrap();
+        let created = t.call(&Caller::anonymous(), "create", &json!({"title": "y", "body": "z"})).await.unwrap();
+        (closed["ticket"].clone(), created["created"].clone())
+    }
+
+    #[tokio::test]
+    async fn written_words_follow_the_data_language() {
+        let (closed, created) = close_and_create("open").await;
+        assert_eq!((closed["status"].as_str(), created["status"].as_str()), (Some("closed"), Some("open")));
+        assert_eq!(created["category"], "Other");
+        let (closed, created) = close_and_create("offen").await;
+        assert_eq!((closed["status"].as_str(), created["status"].as_str()), (Some("geschlossen"), Some("offen")));
     }
 }

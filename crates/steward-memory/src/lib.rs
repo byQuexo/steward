@@ -92,6 +92,7 @@ impl Memory {
     /// Facts of a team (leads).
     pub fn recall_team(&self, p: &Principal, team: &str, ctx: &Context) -> Result<Vec<Fact>, MemoryError> {
         self.check(p, "memory.read_team", json!({ "team": team }), ctx)?;
+        self.store.purge_older_than(self.retention_days)?;
         self.store.list_team(team)
     }
 
@@ -131,8 +132,8 @@ mod tests {
         let m = memory();
         let sven = user("sven", "staff", "sales");
         let ctx = Context::default();
-        let f = m.remember(&sven, "Ich betreue die Müller Maschinenbau AG.", &ctx).unwrap();
-        assert_eq!(m.recall(&sven, &ctx).unwrap()[0].text, "Ich betreue die Müller Maschinenbau AG.");
+        let f = m.remember(&sven, "I look after Müller Maschinenbau AG.", &ctx).unwrap();
+        assert_eq!(m.recall(&sven, &ctx).unwrap()[0].text, "I look after Müller Maschinenbau AG.");
         assert_eq!(m.forget(&sven, Some(f.id), &ctx).unwrap(), 1);
         assert!(m.recall(&sven, &ctx).unwrap().is_empty());
     }
@@ -141,7 +142,7 @@ mod tests {
     fn pii_is_refused_before_storage() {
         let m = memory();
         let sven = user("sven", "staff", "sales");
-        let err = m.remember(&sven, "Meine IBAN ist DE89 3704 0044 0532 0130 00", &Context::default()).unwrap_err();
+        let err = m.remember(&sven, "My IBAN is DE89 3704 0044 0532 0130 00", &Context::default()).unwrap_err();
         assert!(matches!(err, MemoryError::Pii(PiiKind::Iban)), "{err}");
         assert!(m.recall(&sven, &Context::default()).unwrap().is_empty());
     }
@@ -153,7 +154,7 @@ mod tests {
         let sven = user("sven", "staff", "sales");
         let hanna = user("hanna", "staff", "hr");
         let lead = user("sara", "lead", "sales");
-        m.remember(&sven, "Fakt", &ctx).unwrap();
+        m.remember(&sven, "Fact", &ctx).unwrap();
         assert!(matches!(m.recall_of(&hanna, "sven", &ctx), Err(MemoryError::Denied { rule }) if rule == "memory-owner"));
         assert_eq!(m.recall_team(&lead, "sales", &ctx).unwrap().len(), 1);
         assert!(m.recall_team(&lead, "hr", &ctx).is_err());
@@ -169,7 +170,7 @@ mod tests {
         let m = memory();
         let sven = user("sven", "staff", "sales");
         for i in 0..3 {
-            m.remember(&sven, &format!("Fakt {i}"), &Context::default()).unwrap();
+            m.remember(&sven, &format!("Fact {i}"), &Context::default()).unwrap();
         }
         assert!(matches!(m.remember(&sven, "zu viel", &Context::default()), Err(MemoryError::Full(3))));
     }

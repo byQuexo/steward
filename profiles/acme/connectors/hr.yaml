@@ -1,10 +1,10 @@
 name: hr
-title: HR-System
-description: Mitarbeitende, Abwesenheiten und Gehälter.
+title: HR System
+description: Employees, absences and salaries.
 server: { builtin: hr }
 data: data/hr.json
 tools:
-  search_employees: { scopes: [hr:read], description: "Mitarbeitende nach Name, Einheit oder Titel suchen." }
-  get_employee:     { scopes: [hr:read], description: "Stammdaten einer Person (ohne Gehalt)." }
-  list_absences:    { scopes: [hr:read], description: "Abwesenheiten einer Einheit." }
-  get_salary:       { scopes: [hr:salary], tags: [pii], description: "Gehälter einer Einheit oder einer Person." }
+  search_employees: { scopes: [hr:read], description: "Search employees by name, unit or title." }
+  get_employee:     { scopes: [hr:read], description: "A person's master data (without salary)." }
+  list_absences:    { scopes: [hr:read], description: "Absences of a unit." }
+  get_salary:       { scopes: [hr:salary], tags: [pii], description: "Salaries of a unit or a person." }
