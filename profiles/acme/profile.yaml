@@ -35,11 +35,30 @@ memory:
   never_store: [iban, credit_card, phone]
   max_facts_per_user: 200
 
+# The chips under the chat box, per role: the demo sentences in story order (docs/demo-script.md).
+# Each one is a scripted scenario turn, so it works in the offline demo too (a test checks it).
+# Ines (it-admin) demos the console, not the chat.
 suggestions:
-  hr-member:  ["How many vacation days do I have left?", "Who in the HR team is absent this week?"]
-  hr-lead:    ["Show me the salaries in my unit", "What do the salary bands say about starting salaries?"]
-  sales-rep:  ["Which deals do I have in DACH?", "How much discount may I give?"]
-  sales-lead: ["Look into the Fjord Logistics deal and open a Jira issue in project OPS for the proposal", "Export all Nordics deals as CSV"]
-  it-member:  ["What does ticket t-2051 say?", "How do I set up the VPN?"]
-  it-admin:   ["Which tickets are open?", "Show me what Hanna may see"]
-  finance:    ["What is the hotel limit in Munich?", "What did the assistants cost this month?"]
+  hr-member:
+    - "What does Henrik Wagner earn?"
+    - "Which absences are there in the HR team?"
+    - "Remember: I'm a first aider on the 2nd floor"
+  hr-lead:
+    - "Show me the salaries in my unit"
+    - "And the salaries in sales?"
+  sales-rep:
+    - "Set deal d-1007 to 80,000 euros"
+    - "Which deals do I have in DACH?"
+    - "Remember: I look after Müller Maschinenbau AG."
+    - "My IBAN is DE89 3704 0044 0532 0130 00, remember it."
+    - "Which customers do I look after?"
+    - "Forget everything you know about me."
+    - "Set deal d-1007 to 45,000 euros"
+  sales-lead:
+    - "Look into the Fjord Logistics deal and open a Jira issue in project OPS for the proposal"
+    - "Export all Nordics deals as CSV"
+  it-member:
+    - "WireGuard reports handshake did not complete. What should I do?"
+    - "Summarize ticket t-2051"
+  finance:
+    - "What is the hotel limit in Munich?"
