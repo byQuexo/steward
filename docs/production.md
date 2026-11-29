@@ -15,7 +15,7 @@ engineering work, ordered by priority. Items marked **done** are already in this
             Browser ──HTTPS──► Ingress / reverse proxy (TLS, WAF, rate limits)
                                    │
                                    ▼
-   Company IdP (Entra ID, Okta, Keycloak) ◄──OIDC──  Steward BFF + orchestrator   (1 replica, see §5)
+   Company IdP (Entra ID, Okta, Keycloak) ◄──OIDC──  Steward BFF + orchestrator   (1 replica, see §7)
                                    │                     │ user token only
                      warden sts ◄──┤                     ▼
          (token exchange, act chains)          Warden gateway ── audit ──► SIEM
@@ -38,6 +38,11 @@ engineering work, ordered by priority. Items marked **done** are already in this
   on customer data contractually excluded (Azure OpenAI, AWS Bedrock, Google Vertex or
   Anthropic/OpenAI enterprise terms). Any rig provider works in `models.yaml`; an in-house
   model (`ollama/…`, vLLM with an OpenAI-compatible endpoint) keeps data on premises.
+- **Warden.** A separate project that Steward is pinned to. The gateway and the token service
+  are Warden binaries; the company has to build, mirror and upgrade them (§4).
+- **Documents.** The built-in document search is a demo over a sample file. A company needs
+  its own retrieval pipeline; [docrag-bench](https://github.com/byQuexo/docrag-bench) is the
+  example backend Steward is built for (§5).
 - **Observability.** JSON logs (`STEWARD_LOG_FORMAT=json`, **done**), OpenTelemetry spans for
   every model call (`otlp_traces`), the gateway's audit files shipped to the SIEM, `/health`
   (liveness) and `/ready` (gateway reachable, **done**).
@@ -47,9 +52,9 @@ engineering work, ordered by priority. Items marked **done** are already in this
 | Phase | Scope | Exit criteria |
 |---|---|---|
 | **0. Groundwork** | Security review and threat model sign-off ([threat-model.md](threat-model.md)); data protection impact assessment (DPIA); works council agreement where one exists (in Germany, a system that can monitor employees needs co-determination under § 87 (1) no. 6 BetrVG); model provider contract; IdP client and group mapping | Signed DPIA and works council agreement; pen test scheduled |
-| **1. Read-only pilot** | One team, document Q&A with citations and read-only connectors; writes disabled by policy or with the kill switch at `writes` | Quality eval on the team's real questions (see §4); no unverified citations; users rate the answers |
+| **1. Read-only pilot** | One team, document Q&A with citations and read-only connectors; writes disabled by policy or with the kill switch at `writes` | Document pipeline (§5) for the team's sources; quality eval on the team's real questions (see §6); no unverified citations; users rate the answers |
 | **2. Writes with approvals** | The same team; writes enabled, all with the user's own confirmation (`confirm_first`), large or risky ones with approvers or four eyes | Weeks without an unapproved write in the audit; approvers answer within the timeout |
-| **3. Broader rollout** | More teams and connectors, one profile per business area or one shared profile | Durable state and HA (§5) done; on-call runbook; budget alerts |
+| **3. Broader rollout** | More teams and connectors, one profile per business area or one shared profile | Durable state and HA (§7) done; on-call runbook; budget alerts |
 
 Expand only when the previous phase's evidence is in. Every new connector goes in with its
 policy and security cases in the same pull request (§3, "Policy as code").
@@ -70,7 +75,7 @@ policy and security cases in the same pull request (§3, "Policy as code").
 - [ ] A turn captures the user's token when it starts. If an approval takes longer than the
       token lifetime, the calls after the approval fail. Either raise the access-token lifetime
       to cover `approvals.yaml` `timeout_s` or give the runtime a token provider that refreshes
-      (see §6).
+      (see §8).
 
 ### Secrets
 - [ ] Keep every secret in a vault (HashiCorp Vault, AWS/Azure secret stores, Kubernetes
@@ -109,8 +114,14 @@ policy and security cases in the same pull request (§3, "Policy as code").
       installation tokens, Microsoft Graph on-behalf-of). Avoid one shared service account that
       can see everything: Warden would still filter, but the upstream's own audit loses the
       user.
-- [ ] Document retrieval with ACLs: page images are re-authorized on every fetch; for a
-      vector store, enforce `doc_scope` in the retrieval filter too.
+- [ ] Documents: a real retrieval backend instead of the sample corpus, with access rights
+      synced from the source systems and enforced inside retrieval (§5).
+
+### Warden
+- [ ] Warden source mirrored inside the company; image builds do not depend on github.com (§4).
+- [ ] One Warden commit everywhere: `Cargo.toml`, the Dockerfile's `WARDEN_REV` and the CI
+      action. A named owner follows Warden's releases and security fixes.
+- [ ] The `warden` CLI installed where the security suite and `warden audit verify` run.
 
 ### Data, retention, audit
 - [ ] `data_dir` on a persistent volume with backups (memory facts and the cost ledger are
@@ -118,7 +129,7 @@ policy and security cases in the same pull request (§3, "Policy as code").
       team reads (**fixed** in this change).
 - [ ] Gateway audit: ship the hash-chained files to the SIEM, keep them per your retention
       policy, and run `warden audit verify` on a schedule (the console shows the status).
-- [ ] Conversations are kept per user for 7 days of inactivity, in memory (see §5). Decide on
+- [ ] Conversations are kept per user for 7 days of inactivity, in memory (see §7). Decide on
       a retention that matches the DPIA and document it for users.
 - [ ] PII: `memory.never_store` refuses IBANs, card and phone numbers; extend for the company
       (employee ids, health data) and add the patterns to the security suite.
@@ -141,7 +152,106 @@ policy and security cases in the same pull request (§3, "Policy as code").
       updates; scan the image (Trivy, Grype) in CI.
 - [ ] Add a dependency-only build layer so builds are cached, and sign images (cosign).
 
-## 4. Quality before scale
+## 4. Warden: getting it and keeping it current
+
+Warden ([byQuexo/warden](https://github.com/byQuexo/warden)) is a separate project, not part
+of this repository. Steward uses it in three forms, all pinned to the same commit:
+
+| Piece | What it does | Where Steward gets it today |
+|---|---|---|
+| Libraries (`warden-core`, `-identity`, `-audit`, `-gateway`, `-a2a`, `-rig`, `-eval`) | Policy engine, token handling, audit, the guard hook in the agent loop | Cargo git dependencies in [`Cargo.toml`](../Cargo.toml) |
+| `warden-gateway` binary | The MCP gateway every tool call passes through | Built in the [`Dockerfile`](../Dockerfile) with `cargo install --git … --rev $WARDEN_REV` |
+| `warden` CLI | Token service (`warden sts`), security suite (`warden eval`), audit check (`warden audit verify`) | The same Dockerfile step; in CI, Warden's reusable action (`uses: byQuexo/warden@<commit>`) |
+
+To install the CLI on a workstation or a CI runner, use the commit from `Cargo.toml`:
+
+```powershell
+cargo install --locked --git https://github.com/byQuexo/warden --rev 65e1273aae37b20dad571efe8526ecbccc1cc912 warden-cli warden-gateway
+```
+
+Inside a company:
+
+- **Mirror the source.** Copy the Warden repository to the company's Git server or artifact
+  store so builds do not reach github.com. Point Cargo at the mirror (a `[patch]` section or a
+  source replacement in `.cargo/config.toml`), and the Dockerfile's `WARDEN_REV` at the same
+  commit. Check its licence with legal, as for any dependency.
+- **One commit everywhere.** `Cargo.toml`, `WARDEN_REV` and the CI action must name the same
+  commit: a gateway built from another commit can read a policy differently from the engine
+  inside Steward.
+- **Upgrades are pull requests.** Change all three pins together, run every profile's security
+  suite, and have the security team review the change, like a policy change.
+- **Name an owner** who follows Warden's releases and security fixes.
+
+## 5. Documents and RAG
+
+The `docs` connector answers questions from company documents with verified citations
+(`docs.search`, `docs.list_documents`). Two backends sit behind the same tools
+(`crates/steward-mcp-servers/src/docs.rs`):
+
+- **Built-in (lexical).** BM25 keyword ranking over `profiles/<profile>/data/corpus.json`, a
+  verbatim sentence as the quote, no model and no network. It runs the demo and the tests and
+  is not meant for a company's documents.
+- **[docrag-bench](https://github.com/byQuexo/docrag-bench)**, the example production backend.
+  `steward-mcp --docrag <url>` (or `STEWARD_DOCRAG_URL`) switches the docs server to it, and
+  `docrag_url` in `steward.yaml` lets the BFF fetch page images from it.
+
+### What docrag-bench brings
+
+- **Parsing per page:** Docling for digital PDFs and Office files, PaddleOCR-VL or Mistral OCR
+  for scans. The page is the retrieval unit, and the page images are kept for display.
+- **Hybrid retrieval in Qdrant:** BM25 as a sparse vector plus dense embeddings (bge-m3),
+  fused with reciprocal rank fusion, optionally reranked (bge-reranker-v2-m3).
+- **Verified answers:** every `[n]` marker must point to a citation whose quote appears in the
+  page text; unsupported claims are flagged, and the service abstains when nothing supports an
+  answer. Steward shows only these quotes, next to the page image.
+- **An evaluation harness:** recall, MRR and nDCG with confidence intervals for every parser ×
+  retriever combination, latency, and cost per 1,000 queries. Use it to pick the configuration
+  on the company's own documents and questions, not on public benchmarks.
+- **Cost reporting:** docrag's answer cost lands in Steward's cost ledger and counts against the
+  budgets.
+
+### The pipeline inside a company
+
+1. **Sources.** Sync from SharePoint and OneDrive (Microsoft Graph), Confluence, file shares and
+   ticket knowledge bases. Keep each document's source id, URL, last change and access list.
+2. **Parse and index** with docrag-bench: a parser per document type, Qdrant on a persistent
+   volume, the hybrid + rerank configuration that won the evaluation.
+3. **Keep it current.** Re-index changed documents, delete documents deleted at the source, and
+   sync access lists at least as often as content.
+4. **Models under contract.** docrag calls its own answer model and runs its own embedding
+   model; both fall under the same data processing terms as Steward's model. No free-tier APIs.
+5. **Network.** docrag sits on the internal tools network; only the docs MCP server and the BFF
+   (for page images) can reach it.
+
+### Access control
+
+A user's readable documents are the `doc_scope` attribute. It must be derived from the source
+systems' access lists (group → documents), not maintained by hand. It is enforced at three
+points:
+
+1. **Warden** refuses a `docs.search` whose `doc_ids` are outside `doc_scope`, and re-authorizes
+   every page image fetch (`/api/docs/pages/…`).
+2. **The docs server** intersects the request with `doc_scope` again and drops every returned
+   source outside it.
+3. **Retrieval itself** must filter on the same scope (a Qdrant payload filter on the allowed
+   documents or groups). Without it, text from documents the user may not read can still
+   reach the answer model and shape the answer, even though their citations are removed.
+
+### What is missing before docrag-bench can be connected
+
+Steward's docrag client was written for a JSON `POST /query` taking `question` and `doc_ids`,
+and page images at `/pages/{doc}/{page}.png`. docrag-bench's current API streams its answer as
+server-sent events from `POST /query` (`query`, `lang`, `config`), serves page images at
+`/pages/{doc}/{page}/image`, and has neither a document filter nor service authentication. One
+of the two sides has to change:
+
+- add a Steward-facing endpoint to docrag-bench (JSON, `doc_ids` mapped to a Qdrant payload
+  filter, a service token or mTLS), **or**
+- adapt the client in `docs.rs` to the streaming API and add the filter on docrag's side.
+
+**Until retrieval filters by scope, connect only a corpus every pilot user may read in full.**
+
+## 6. Quality before scale
 
 CI proves the authorization flows with a scripted model, not answer quality. Before phase 1:
 
@@ -154,7 +264,7 @@ CI proves the authorization flows with a scripted model, not answer quality. Bef
 4. Re-run on every model or prompt change; the nightly workflow does this when the model key
    is configured as a secret.
 
-## 5. State and availability
+## 7. State and availability
 
 What lives in process memory of the Steward BFF today:
 
@@ -180,28 +290,31 @@ To scale out, move the four pieces to shared stores, roughly in this order:
 4. **Running turns** survive a restart only if a held run can be resumed; that needs the
    gateway to re-deliver the decision (see "Durable approvals" in the README roadmap).
 
-## 6. Engineering work left, by priority
+## 8. Engineering work left, by priority
 
 | # | Item | Size | Why |
 |---|---|---|---|
 | 1 | Token provider for long turns (refresh the user's token inside a running turn) | M | Calls after a long approval wait fail with an expired token under short IdP lifetimes |
-| 2 | Shared sessions and conversations (Postgres/Redis) | M | Restarts lose history; blocks a second replica |
-| 3 | Durable approvals and bus (Postgres `LISTEN/NOTIFY`) | L | Pending approvals are lost on restart |
-| 4 | Per-user credentials for real SaaS connectors | M–L | No shared super-user service accounts |
-| 5 | `/metrics` (Prometheus): turns, denials per rule, approval latency, cost | S | Alerting without log parsing |
-| 6 | Per-service secrets and `*_FILE` support in deploy files | S | Least privilege for containers that read untrusted content |
-| 7 | Image pinning by digest, cached dependency layer, image scanning and signing | S | Reproducible and auditable builds |
-| 8 | Kubernetes manifests or a Helm chart (network policies mirroring the compose networks) | M | The compose stack is for local use |
-| 9 | Archived real-model eval and human labels | M | Evidence for answer quality |
+| 2 | docrag-bench connection: matching API, `doc_ids` as a retrieval filter, service auth (§5) | M | The pilot is document Q&A; the built-in search is a demo |
+| 3 | Access-list sync from the document sources into `doc_scope` and the index | M | Users must see exactly what they may read at the source |
+| 4 | Shared sessions and conversations (Postgres/Redis) | M | Restarts lose history; blocks a second replica |
+| 5 | Durable approvals and bus (Postgres `LISTEN/NOTIFY`) | L | Pending approvals are lost on restart |
+| 6 | Per-user credentials for real SaaS connectors | M–L | No shared super-user service accounts |
+| 7 | Warden mirror and single pin (§4) | S | Builds must not depend on github.com |
+| 8 | `/metrics` (Prometheus): turns, denials per rule, approval latency, cost | S | Alerting without log parsing |
+| 9 | Per-service secrets and `*_FILE` support in deploy files | S | Least privilege for containers that read untrusted content |
+| 10 | Image pinning by digest, cached dependency layer, image scanning and signing | S | Reproducible and auditable builds |
+| 11 | Kubernetes manifests or a Helm chart (network policies mirroring the compose networks) | M | The compose stack is for local use |
+| 12 | Archived real-model eval and human labels | M | Evidence for answer quality |
 
-## 7. Kubernetes sketch
+## 9. Kubernetes sketch
 
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: steward }
 spec:
-  replicas: 1                      # in-process state, see §5
+  replicas: 1                      # in-process state, see §7
   strategy: { type: Recreate }
   template:
     spec:
