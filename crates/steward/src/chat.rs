@@ -165,14 +165,17 @@ pub async fn turn_events(State(st): State<Shared>, a: Authed, Path(id): Path<Str
 /// withdrawn, so nobody can approve a write after the user cancelled it.
 pub async fn cancel_turn(State(st): State<Shared>, a: Authed, Path(id): Path<String>) -> Response {
     let key = conversation_key(&a);
-    let Some(pending) = st.conversations.cancel(&key, &id, "Cancelled.") else {
+    let user = a.principal.subject.id.clone();
+    let withdraw = |approval: &str| match st.inbox.withdraw(approval, &user) {
+        Ok(w) => Some(json!({"type": "approval_decided", "approval_id": w.id, "status": w.status, "votes": w.votes})),
+        Err(e) => {
+            tracing::debug!(approval = %approval, error = ?e, "nothing to withdraw");
+            None
+        }
+    };
+    let Some(pending) = st.conversations.cancel(&key, &id, "Cancelled.", withdraw) else {
         return err(StatusCode::CONFLICT, "the turn is not running");
     };
-    for approval in &pending {
-        if let Err(e) = st.inbox.withdraw(approval, &a.principal.subject.id) {
-            tracing::debug!(approval = %approval, error = ?e, "nothing to withdraw");
-        }
-    }
     tracing::info!(user = %a.principal.subject.id, turn = %id, withdrawn = pending.len(), "turn cancelled");
     Json(json!({"ok": true, "withdrawn": pending})).into_response()
 }

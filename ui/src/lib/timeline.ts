@@ -295,7 +295,10 @@ export function restoreTurn(stored: StoredTurn): Turn {
   const base = newTurn(stored.id, stored.question, stored.started_ms || undefined);
   let turn = applyEvents(base, stored.events);
   if (turn.status === 'streaming') turn = { ...turn, status: stored.status === 'error' ? 'error' : 'done' };
-  return { ...turn, restored: stored.events.length === 0 };
+  // A finished turn waits for nothing: a card whose decision never reached the log (a restart,
+  // an older server) must not offer buttons that can no longer do anything.
+  const items = turn.items.map((x) => (x.kind === 'approval' && x.status === 'pending' ? { ...x, status: 'expired' as const } : x));
+  return { ...turn, items, restored: stored.events.length === 0 };
 }
 
 /** The approval items still waiting for a decision. */

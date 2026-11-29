@@ -160,6 +160,14 @@ async fn cancelling_a_turn_withdraws_its_approval_and_frees_the_conversation() {
 
     let turn = sven.history().await["turns"][0].clone();
     assert_ne!(turn["status"], "running");
+    // After a reload the card must show as withdrawn, not as still waiting for Sven.
+    let decided = turn["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["type"] == "approval_decided" && e["approval_id"] == approval.as_str())
+        .cloned();
+    assert_eq!(decided.expect("the withdrawal is in the turn's log")["status"], "denied");
     assert_eq!(sven.post(&format!("/api/chat/turns/{tid}/cancel"), json!({})).await.status(), 409);
     // The conversation is free again.
     let r = sven.post("/api/chat", json!({"message": "Which deals do I have in DACH?"})).await;

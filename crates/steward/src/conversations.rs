@@ -185,10 +185,12 @@ impl Conversations {
         }
     }
 
-    /// Cancel a running turn: stop the run and close the turn with a notice. Returns the ids of
-    /// approvals the turn still waits for (the caller withdraws them), or `None` when the turn
-    /// is unknown or has already ended.
-    pub fn cancel(&self, key: &str, turn: &str, notice: &str) -> Option<Vec<String>> {
+    /// Cancel a running turn: stop the run, withdraw the approvals it still waits for and close
+    /// the turn with a notice. `withdraw` is called for each open approval id and returns the
+    /// decision event to record, so the turn's log shows the card as decided when it is replayed
+    /// (the inbox's own event arrives after the turn has ended and would be ignored). Returns the
+    /// withdrawn ids, or `None` when the turn is unknown or has already ended.
+    pub fn cancel(&self, key: &str, turn: &str, notice: &str, mut withdraw: impl FnMut(&str) -> Option<Value>) -> Option<Vec<String>> {
         let mut m = self.lock();
         let t = m.get_mut(key)?.turn_mut(turn)?;
         if t.status != TurnStatus::Running {
@@ -204,6 +206,11 @@ impl Conversations {
                 Some("approval_pending") if !pending.contains(&id) => pending.push(id),
                 Some("approval_decided") => pending.retain(|p| *p != id),
                 _ => {}
+            }
+        }
+        for id in &pending {
+            if let Some(decided) = withdraw(id) {
+                t.events.push(decided);
             }
         }
         t.status = TurnStatus::Done;
@@ -299,10 +306,14 @@ mod tests {
         c.record("sven", &id, json!({"type": "approval_pending", "approval_id": "a1"}));
         c.record("sven", &id, json!({"type": "approval_pending", "approval_id": "a2"}));
         c.record("sven", &id, json!({"type": "approval_decided", "approval_id": "a1"}));
-        assert_eq!(c.cancel("sven", &id, "Cancelled.").unwrap(), vec!["a2".to_string()]);
+        let withdraw = |a: &str| Some(json!({"type": "approval_decided", "approval_id": a, "status": "denied"}));
+        assert_eq!(c.cancel("sven", &id, "Cancelled.", withdraw).unwrap(), vec!["a2".to_string()]);
         assert!(run.await.unwrap_err().is_cancelled());
-        assert!(c.cancel("sven", &id, "Cancelled.").is_none(), "only once");
-        assert!(c.events_since("sven", &id, 0).unwrap().finished);
+        assert!(c.cancel("sven", &id, "Cancelled.", withdraw).is_none(), "only once");
+        let log = c.events_since("sven", &id, 0).unwrap();
+        assert!(log.finished);
+        // Replayed later, the withdrawn card is decided, not waiting.
+        assert!(log.events.iter().any(|e| e["type"] == "approval_decided" && e["approval_id"] == "a2" && e["status"] == "denied"));
         assert!(c.begin("sven", "next").is_ok());
     }
 

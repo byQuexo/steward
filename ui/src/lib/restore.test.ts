@@ -33,6 +33,17 @@ describe('restoreTurn', () => {
     expect(turn.items.find((x) => x.kind === 'tool')).toMatchObject({ result: { ok: true } });
   });
 
+  it('never shows a waiting card on a finished turn', () => {
+    const turn = restoreTurn(
+      stored([
+        { type: 'approval_pending', approval_id: 'a1', tool: 'tool:ticket.close', rule: 'confirm-writes', approvers: ['ivo'], args: {}, awaiting: 'requester', confirmation: true },
+        { type: 'error', message: 'Cancelled.' },
+        { type: 'done', answer: '', run_id: '', eur: 0 },
+      ]),
+    );
+    expect(turn.items.find((x) => x.kind === 'approval')).toMatchObject({ status: 'expired' });
+  });
+
   it('marks a turn without events as restored and closes a failed one', () => {
     expect(restoreTurn(stored([])).restored).toBe(true);
     expect(restoreTurn(stored([{ type: 'error', message: 'boom' }], 'error')).status).toBe('error');
