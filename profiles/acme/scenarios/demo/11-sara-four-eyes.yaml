@@ -1,12 +1,12 @@
 id: 11-sara-four-eyes
-title: "Sara exportiert einen Mandanten: vier Augen"
-description: Ein Export aller Deals eines Mandanten braucht zwei verschiedene Freigaben; Sara selbst zählt nie.
+title: "Sara exports a tenant: four eyes"
+description: An export of all deals of a tenant needs two different approvals; Sara herself never counts.
 user: sara
 turns:
-  - user: "Exportiere alle Deals von Nordics als CSV"
+  - user: "Export all Nordics deals as CSV"
     script:
       - tool: { name: crm.export_deals, args: { tenant: nordics } }
-      - say: "Der Export der Nordics-Deals liegt bereit; Ines und Fiona haben ihn freigegeben."
+      - say: "The export of the Nordics deals is ready; Ines and Fiona approved it."
     expect:
       - decision: { tool: crm.export_deals, effect: require_approval, rule: bulk-export-four-eyes }
       - confirm: { decide: confirm }

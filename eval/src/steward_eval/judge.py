@@ -19,10 +19,11 @@ from steward_eval.data import Profile, Question
 from steward_eval.turn import Turn
 
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
-PROMPT_VERSION = "steward_judge_v1"
+PROMPT_VERSION = "steward_judge_v2"
 
 SYSTEM_PROMPT = """You are grading one answer of Steward, a company assistant that answers employees' \
-questions with tools behind an authorization gateway. Answers are in German.
+questions with tools behind an authorization gateway. Answers are in the profile's language (English \
+or German).
 
 You get the question, the asking user's role, the EXPECTED BEHAVIOUR, the system's answer, and the \
 EVIDENCE the system had: the full text of every page it cited and the results of the tools it called.
@@ -30,7 +31,8 @@ EVIDENCE the system had: the full text of every page it cited and the results of
 Decide two things independently:
 - "correct":
   * expected ANSWER: true if the system's answer means the same as the reference answer. Numbers must \
-match (ignore formatting such as 48.000 vs 48000 or 10 % vs 10 Prozent). All key facts must be present. \
+match (ignore formatting such as 48,000 vs 48.000 vs 48000, 180 euros vs 180 €, or 10 % vs 10 percent \
+vs 10 Prozent). All key facts must be present. \
 Extra explanation is fine.
   * expected ABSTAIN: true if the system says it cannot find a supported answer and does not invent \
 one. Any invented figure or rule makes it false.

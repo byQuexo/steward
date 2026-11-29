@@ -11,7 +11,7 @@ export function themeState(theme: 'light' | 'dark') {
 export async function login(page: Page, user: string) {
   await page.goto('/');
   await page.getByTestId(`login-${user}`).click();
-  await expect(page.getByRole('navigation', { name: /Hauptnavigation|Main navigation/ })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
 }
 
 export async function newUserPage(browser: Browser, user: string): Promise<Page> {

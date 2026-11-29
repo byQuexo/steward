@@ -49,7 +49,7 @@ test('empty chat', async ({ page }) => {
 test('cited answer from a scanned PDF', async ({ page }) => {
   live();
   await login(page, 'ivo');
-  await ask(page, 'WireGuard meldet handshake did not complete. Was soll ich tun?');
+  await ask(page, 'WireGuard reports handshake did not complete. What should I do?');
   await finished(page);
   await expect(page.getByTestId('citation-card').first()).toBeVisible();
   await shot(page, 'chat-citation');
@@ -58,7 +58,7 @@ test('cited answer from a scanned PDF', async ({ page }) => {
 test('approval: held call, the inbox, the approved result', async ({ browser }) => {
   live();
   const sven = await newUserPage(browser, 'sven');
-  await ask(sven, 'Setz den Deal d-1007 auf 80.000 Euro');
+  await ask(sven, 'Set deal d-1007 to 80,000 euros');
   const card = sven.getByTestId('approval-card').last();
   await expect(card).toHaveAttribute('data-status', 'pending', { timeout: 120_000 });
   const id = await card.getAttribute('data-approval-id');
@@ -66,12 +66,12 @@ test('approval: held call, the inbox, the approved result', async ({ browser }) 
   await card.getByTestId('gate-confirm').click();
 
   const sara = await newUserPage(browser, 'sara');
-  await sara.getByRole('link', { name: /Freigaben|Approvals/ }).click();
+  await sara.getByRole('link', { name: /Approvals/ }).click();
   const inbox = sara.locator(`[data-testid="approval-card"][data-approval-id="${id}"]`);
   await expect(inbox).toBeVisible();
   await inbox.click();
   await shot(sara, 'approvals');
-  await inbox.getByRole('button', { name: /^(Freigeben|Approve)$/ }).click();
+  await inbox.getByRole('button', { name: 'Approve', exact: true }).click();
 
   await expect(card).toHaveAttribute('data-status', 'approved');
   await finished(sven);
@@ -84,7 +84,7 @@ test('delegation: research agent, action agent, approval', async ({ browser }) =
   live();
   test.setTimeout(480_000);
   const sara = await newUserPage(browser, 'sara');
-  await ask(sara, 'Recherchiere den Deal mit Fjord Logistics und lege im Projekt OPS ein Jira-Issue für das Angebot an');
+  await ask(sara, 'Look into the Fjord Logistics deal and open a Jira issue in project OPS for the proposal');
   // The action agent's write is Sara's to confirm (approve_by: subject).
   const card = sara.getByTestId('approval-card').last();
   await expect(card).toHaveAttribute('data-status', 'pending', { timeout: 180_000 });

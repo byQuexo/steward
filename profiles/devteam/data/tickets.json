@@ -7,8 +7,8 @@
       "category": "Incident",
       "requester": "priya",
       "assignee": null,
-      "status": "offen",
-      "priority": "hoch",
+      "status": "open",
+      "priority": "high",
       "created": "2026-11-01",
       "comments": []
     },
@@ -19,8 +19,8 @@
       "category": "Incident",
       "requester": "sam",
       "assignee": null,
-      "status": "offen",
-      "priority": "hoch",
+      "status": "open",
+      "priority": "high",
       "created": "2026-11-01",
       "comments": []
     },
@@ -31,8 +31,8 @@
       "category": "Alert",
       "requester": "sam",
       "assignee": null,
-      "status": "offen",
-      "priority": "hoch",
+      "status": "open",
+      "priority": "high",
       "created": "2026-11-01",
       "comments": []
     }

@@ -15,7 +15,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       await login(page, 'ivo');
       await expectNoSeriousA11yViolations(page, 'chat (empty)');
-      await ask(page, 'WireGuard meldet handshake did not complete. Was soll ich tun?');
+      await ask(page, 'WireGuard reports handshake did not complete. What should I do?');
       await expect(page.getByTestId('turn').last()).toHaveAttribute('data-status', 'done');
       await expect(page.getByTestId('citation-card').first()).toBeVisible();
       await expectNoSeriousA11yViolations(page, 'chat (answered)');
@@ -26,14 +26,14 @@ for (const scheme of ['light', 'dark'] as const) {
       const svenContext = await browser.newContext({ colorScheme: scheme, reducedMotion: 'reduce', storageState: themeState(scheme) });
       const sven = await svenContext.newPage();
       await login(sven, 'sven');
-      await ask(sven, 'Setz den Deal d-1007 auf 80.000 Euro');
+      await ask(sven, 'Set deal d-1007 to 80,000 euros');
       const card = sven.getByTestId('approval-card').last();
       await expect(card).toHaveAttribute('data-status', 'pending');
       // Sven's own turn first: the gate asks him to run or cancel.
       await expect(card.getByTestId('gate-confirm')).toBeVisible();
       await expectNoSeriousA11yViolations(sven, 'chat (confirm pending)');
       await card.getByTestId('gate-confirm').click();
-      await expect(card).toContainText(/wartet auf sara|waiting for sara/);
+      await expect(card).toContainText('waiting for sara');
       await expectNoSeriousA11yViolations(sven, 'chat (approval pending)');
       const id = await card.getAttribute('data-approval-id');
 
@@ -45,7 +45,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectNoSeriousA11yViolations(page, 'approvals');
 
       // Clean up: approve, so nothing waits for the inbox timeout.
-      await inbox.getByRole('button', { name: /^(Freigeben|Approve)$/ }).click();
+      await inbox.getByRole('button', { name: 'Approve', exact: true }).click();
       await expect(card).toHaveAttribute('data-status', 'approved');
       await expect(sven.getByTestId('turn').last()).toHaveAttribute('data-status', 'done');
       await svenContext.close();
@@ -58,7 +58,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectNoSeriousA11yViolations(page, 'memory');
       await page.goto('/costs');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page.getByText(/Gesamt|Total/).first()).toBeVisible();
+      await expect(page.getByText('Total').first()).toBeVisible();
       await expectNoSeriousA11yViolations(page, 'costs');
     });
 

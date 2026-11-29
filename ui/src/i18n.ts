@@ -531,7 +531,7 @@ const en: Messages = {
   'presence.testAs': "seeing through someone else's eyes",
 
   // Verdict trail and legend ("color means Warden decided")
-  'trail.summary': '{count} Warden decisions: {allow} allowed, {approval} needs approval, {deny} denied',
+  'trail.summary': '{count} Warden decisions: {allow} allowed, {approval} held for approval, {deny} denied',
   'legend.title': 'Color means Warden decided',
   'legend.allow': 'allowed',
   'legend.approval': 'awaiting approval',

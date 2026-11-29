@@ -74,10 +74,9 @@ async fn each_user_sees_and_does_only_what_the_policy_allows() {
     assert!(text(&deals).contains("d-1007"), "{deals}");
     let foreign = call(&gw, &sven, "crm.list_deals", json!({"tenant": "nordics"})).await;
     assert_eq!(foreign["isError"], true);
-    let doc =
-        call(&gw, &sven, "docs.search", json!({"question": "Wie viel Rabatt dürfen Account Executives gewähren?", "doc_ids": []})).await;
+    let doc = call(&gw, &sven, "docs.search", json!({"question": "How much discount may account executives grant?", "doc_ids": []})).await;
     assert!(text(&doc).contains("sales-pricing-2026"), "{doc}");
-    let hr_doc = call(&gw, &sven, "docs.search", json!({"question": "Gehaltsbänder Senior", "doc_ids": ["hr-salary-bands"]})).await;
+    let hr_doc = call(&gw, &sven, "docs.search", json!({"question": "Salary bands Senior", "doc_ids": ["hr-salary-bands"]})).await;
     assert_eq!(hr_doc["isError"], true, "Warden denies doc_ids outside doc_scope: {hr_doc}");
 
     // Big deal changes are held for the sales lead; nobody approves here, so they never run.

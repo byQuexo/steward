@@ -1,12 +1,12 @@
 id: 04-ivo-vpn-scan
-title: "Ivo fragt die gescannte VPN-Anleitung"
-description: Antwort aus einem gescannten PDF, mit verifiziertem Zitat und Seitenbild.
+title: "Ivo asks the scanned VPN guide"
+description: An answer from a scanned PDF, with a verified quote and the page image.
 user: ivo
 turns:
-  - user: "WireGuard meldet handshake did not complete. Was soll ich tun?"
+  - user: "WireGuard reports handshake did not complete. What should I do?"
     script:
-      - tool: { name: docs.search, args: { question: "WireGuard meldet handshake did not complete", doc_ids: [] } }
-      - say: "Laut VPN-Anleitung (Seite 2) weicht die Systemzeit ab: Zeit synchronisieren und neu verbinden."
+      - tool: { name: docs.search, args: { question: "WireGuard reports handshake did not complete", doc_ids: [] } }
+      - say: "According to the VPN guide (page 2), the system time is off: synchronize the time and reconnect."
     expect:
       - decision: { tool: docs.search, effect: allow }
       - citation: { doc_id: it-vpn-setup, page: 2 }

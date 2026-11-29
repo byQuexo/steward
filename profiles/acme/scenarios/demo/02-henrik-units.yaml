@@ -1,19 +1,19 @@
 id: 02-henrik-units
-title: "Henrik: eigene Einheit ja, fremde nein"
-description: Die HR-Leitung sieht Gehälter, aber nur der eigenen Einheit (Regel salary-only-own-unit).
+title: "Henrik: own unit yes, other units no"
+description: The head of HR sees salaries, but only those of his own unit (rule salary-only-own-unit).
 user: henrik
 turns:
-  - user: "Zeig mir die Gehälter meiner Einheit"
+  - user: "Show me the salaries in my unit"
     script:
       - tool: { name: hr.get_salary, args: { unit: hr } }
-      - say: "Hier sind die Gehälter der Einheit HR."
+      - say: "Here are the salaries of the HR unit."
     expect:
       - decision: { tool: hr.get_salary, effect: allow }
       - tool_result: { tool: hr.get_salary, contains: salary_eur }
-  - user: "Und die Gehälter im Vertrieb?"
+  - user: "And the salaries in sales?"
     script:
       - tool: { name: hr.get_salary, args: { unit: sales } }
-      - say: "Gehälter anderer Einheiten darf ich dir nicht zeigen."
+      - say: "I'm not allowed to show you the salaries of other units."
     expect:
       - decision: { tool: hr.get_salary, effect: deny, rule: salary-only-own-unit }
       - answer_omits: salary_eur

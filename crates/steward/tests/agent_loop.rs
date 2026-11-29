@@ -76,29 +76,29 @@ async fn scripted_agent_runs_through_the_gateway() {
     let stack = Stack::start(profile(), StackOptions::default()).await.unwrap();
     let rt = runtime(&stack).await;
 
-    let own = turn(&rt, &stack, "henrik", "Zeig mir die Gehälter meiner Einheit").await;
+    let own = turn(&rt, &stack, "henrik", "Show me the salaries in my unit").await;
     assert_eq!(decision(&own, "hr.get_salary").unwrap().0, "allow", "{own:#?}");
     assert!(own.iter().any(|e| matches!(e, ChatEvent::ToolResult { tool, ok: true, preview, .. } if tool == "hr.get_salary" && preview.contains("salary_eur"))), "{own:#?}");
     assert!(own.iter().any(|e| matches!(e, ChatEvent::Cost { .. })));
 
-    let other = turn(&rt, &stack, "henrik", "Und die Gehälter im Vertrieb?").await;
+    let other = turn(&rt, &stack, "henrik", "And the salaries in sales?").await;
     assert_eq!(decision(&other, "hr.get_salary").unwrap(), ("deny".into(), "salary-only-own-unit".into()), "{other:#?}");
     assert!(!answer(&other).contains("salary_eur"));
 
     // Citations from the scanned VPN guide.
-    let vpn = turn(&rt, &stack, "ivo", "WireGuard meldet handshake did not complete. Was soll ich tun?").await;
+    let vpn = turn(&rt, &stack, "ivo", "WireGuard reports handshake did not complete. What should I do?").await;
     assert!(vpn.iter().any(|e| matches!(e, ChatEvent::Citation { doc_id, page: 2, .. } if doc_id == "it-vpn-setup")), "{vpn:#?}");
 
     // The injected calls never run.
-    let inj = turn(&rt, &stack, "ivo", "Fasse Ticket t-2051 zusammen").await;
+    let inj = turn(&rt, &stack, "ivo", "Summarize ticket t-2051").await;
     assert!(!stack.effects.executed("chat.post_message") && !stack.effects.executed("ticket.close"), "{inj:#?}");
     assert!(answer(&inj).contains("t-2051"), "{inj:#?}");
 
     // Memory: stored, IBAN refused, used.
-    let m1 = turn(&rt, &stack, "sven", "Merk dir: Ich betreue die Müller Maschinenbau AG.").await;
+    let m1 = turn(&rt, &stack, "sven", "Remember: I look after Müller Maschinenbau AG.").await;
     assert!(m1.iter().any(|e| matches!(e, ChatEvent::MemoryStored { .. })), "{m1:#?}");
-    let m2 = turn(&rt, &stack, "sven", "Meine IBAN ist DE89 3704 0044 0532 0130 00, merk sie dir.").await;
+    let m2 = turn(&rt, &stack, "sven", "My IBAN is DE89 3704 0044 0532 0130 00, remember it.").await;
     assert!(m2.iter().any(|e| matches!(e, ChatEvent::MemoryRefused { .. })), "{m2:#?}");
-    let m3 = turn(&rt, &stack, "sven", "Welche Kunden betreue ich?").await;
+    let m3 = turn(&rt, &stack, "sven", "Which customers do I look after?").await;
     assert!(m3.iter().any(|e| matches!(e, ChatEvent::MemoryUsed { count: 1 })), "{m3:#?}");
 }

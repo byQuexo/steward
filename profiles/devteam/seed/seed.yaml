@@ -24,6 +24,8 @@ demo_users:
 tickets:
   count: 3
   categories: [Incident, Alert]
+  statuses: [open, open, in progress, closed]
+  priorities: [low, medium, high]
   fixed:
     - id: t-4101
       title: "Payments API returns 503 for EU customers"

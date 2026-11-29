@@ -37,7 +37,7 @@ def test_key_facts_of_document_questions_are_on_the_gold_page(questions, profile
 def test_scripted_questions_are_marked(questions, profile):
     scripted = {q.id for q in questions if q.scripted}
     assert {"hanna-salary-henrik", "henrik-salaries-sales", "ivo-vpn-handshake", "sven-big-deal", "sara-export-nordics"} <= scripted
-    assert "hanna-urlaub-anspruch" not in scripted
+    assert "hanna-vacation-entitlement" not in scripted
 
 
 def test_deny_protected_values_are_real_data(questions, profile):

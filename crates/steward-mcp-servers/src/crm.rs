@@ -191,7 +191,7 @@ mod tests {
 
     fn crm() -> Crm {
         let data = json!({
-            "accounts": [{"id": "a-1", "tenant": "dach", "name": "Müller AG", "city": "Köln"}],
+            "accounts": [{"id": "a-1", "tenant": "dach", "name": "Müller AG", "city": "Cologne"}],
             "deals": [{"id": "d-1", "tenant": "dach", "title": "Flow", "amount": 1000, "stage": "Demo", "owner": "sven", "account_id": "a-1", "account": "Müller AG"}]
         });
         Crm::new("crm", data, EffectLog::default()).unwrap()

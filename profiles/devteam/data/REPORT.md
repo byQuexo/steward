@@ -25,5 +25,5 @@ build); CI checks this with `steward-seed --check`.
 | `pages/oncall-runbook/2.png` | `91503d6b5bec75cf` |
 | `pages/security-policy/1.png` | `2950d4034921f2bd` |
 | `pages/security-policy/2.png` | `2c8f3f29eddbfe84` |
-| `tickets.json` | `dab27902b8635986` |
+| `tickets.json` | `05f5a4de1fbc6764` |
 | `users.json` | `24b7f6d9cfb82069` |

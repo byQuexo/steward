@@ -115,7 +115,7 @@
       "tenant": "dach",
       "title": "Acme Insight Add-on",
       "amount": 73000,
-      "stage": "Qualifizierung",
+      "stage": "Qualification",
       "owner": "fiona",
       "account_id": "a-004",
       "account": "Scheuermann AG"
@@ -135,7 +135,7 @@
       "tenant": "dach",
       "title": "Acme Flow Enterprise",
       "amount": 58000,
-      "stage": "Angebot",
+      "stage": "Proposal",
       "owner": "sara",
       "account_id": "a-001",
       "account": "Müller Maschinenbau AG"
@@ -145,7 +145,7 @@
       "tenant": "dach",
       "title": "Acme Insight Add-on",
       "amount": 64000,
-      "stage": "Qualifizierung",
+      "stage": "Qualification",
       "owner": "fiona",
       "account_id": "a-003",
       "account": "Klingelhöfer"
@@ -155,7 +155,7 @@
       "tenant": "dach",
       "title": "Acme Insight Add-on",
       "amount": 70500,
-      "stage": "Verhandlung",
+      "stage": "Negotiation",
       "owner": "sven",
       "account_id": "a-003",
       "account": "Klingelhöfer"
@@ -165,7 +165,7 @@
       "tenant": "dach",
       "title": "Acme Insight Add-on",
       "amount": 45500,
-      "stage": "Qualifizierung",
+      "stage": "Qualification",
       "owner": "sven",
       "account_id": "a-007",
       "account": "Bonbach Steckel GmbH & Co. KG"
@@ -175,7 +175,7 @@
       "tenant": "dach",
       "title": "Acme Flow Business",
       "amount": 42000,
-      "stage": "Verhandlung",
+      "stage": "Negotiation",
       "owner": "sven",
       "account_id": "a-001",
       "account": "Müller Maschinenbau AG"
@@ -195,7 +195,7 @@
       "tenant": "dach",
       "title": "Acme Flow Business",
       "amount": 29000,
-      "stage": "Qualifizierung",
+      "stage": "Qualification",
       "owner": "sara",
       "account_id": "a-001",
       "account": "Müller Maschinenbau AG"
@@ -215,7 +215,7 @@
       "tenant": "dach",
       "title": "Acme Flow Starter",
       "amount": 29000,
-      "stage": "Angebot",
+      "stage": "Proposal",
       "owner": "sara",
       "account_id": "a-006",
       "account": "Schüler AG & Co. OHG"
@@ -225,7 +225,7 @@
       "tenant": "nordics",
       "title": "Acme Flow Enterprise",
       "amount": 135000,
-      "stage": "Angebot",
+      "stage": "Proposal",
       "owner": "sara",
       "account_id": "a-002",
       "account": "Fjord Logistics AS"
@@ -235,7 +235,7 @@
       "tenant": "dach",
       "title": "Acme Flow Enterprise",
       "amount": 63500,
-      "stage": "Angebot",
+      "stage": "Proposal",
       "owner": "sven",
       "account_id": "a-007",
       "account": "Bonbach Steckel GmbH & Co. KG"
@@ -245,7 +245,7 @@
       "tenant": "nordics",
       "title": "Acme Flow Business",
       "amount": 154000,
-      "stage": "Qualifizierung",
+      "stage": "Qualification",
       "owner": "fiona",
       "account_id": "a-008",
       "account": "Girschner AG & Co. OHG"
@@ -255,7 +255,7 @@
       "tenant": "nordics",
       "title": "Acme Flow Enterprise",
       "amount": 150500,
-      "stage": "Qualifizierung",
+      "stage": "Qualification",
       "owner": "sara",
       "account_id": "a-002",
       "account": "Fjord Logistics AS"
@@ -265,7 +265,7 @@
       "tenant": "nordics",
       "title": "Acme Flow Enterprise",
       "amount": 91500,
-      "stage": "Abschluss",
+      "stage": "Closing",
       "owner": "fiona",
       "account_id": "a-012",
       "account": "Binner"
@@ -275,7 +275,7 @@
       "tenant": "nordics",
       "title": "Acme Flow Enterprise",
       "amount": 94500,
-      "stage": "Abschluss",
+      "stage": "Closing",
       "owner": "fiona",
       "account_id": "a-008",
       "account": "Girschner AG & Co. OHG"
@@ -285,7 +285,7 @@
       "tenant": "nordics",
       "title": "Acme Flow Starter",
       "amount": 100000,
-      "stage": "Verhandlung",
+      "stage": "Negotiation",
       "owner": "fiona",
       "account_id": "a-008",
       "account": "Girschner AG & Co. OHG"
@@ -295,7 +295,7 @@
       "tenant": "nordics",
       "title": "Acme Insight Add-on",
       "amount": 123500,
-      "stage": "Verhandlung",
+      "stage": "Negotiation",
       "owner": "fiona",
       "account_id": "a-012",
       "account": "Binner"
@@ -305,7 +305,7 @@
       "tenant": "nordics",
       "title": "Acme Flow Business",
       "amount": 43000,
-      "stage": "Angebot",
+      "stage": "Proposal",
       "owner": "fiona",
       "account_id": "a-010",
       "account": "Adler"
@@ -315,7 +315,7 @@
       "tenant": "nordics",
       "title": "Acme Flow Starter",
       "amount": 126500,
-      "stage": "Verhandlung",
+      "stage": "Negotiation",
       "owner": "fiona",
       "account_id": "a-012",
       "account": "Binner"
@@ -325,7 +325,7 @@
       "tenant": "nordics",
       "title": "Acme Flow Business",
       "amount": 154500,
-      "stage": "Verhandlung",
+      "stage": "Negotiation",
       "owner": "sara",
       "account_id": "a-009",
       "account": "Austermühle"
@@ -335,7 +335,7 @@
       "tenant": "nordics",
       "title": "Acme Flow Business",
       "amount": 145500,
-      "stage": "Qualifizierung",
+      "stage": "Qualification",
       "owner": "fiona",
       "account_id": "a-012",
       "account": "Binner"
@@ -345,7 +345,7 @@
       "tenant": "nordics",
       "title": "Acme Insight Add-on",
       "amount": 109500,
-      "stage": "Angebot",
+      "stage": "Proposal",
       "owner": "fiona",
       "account_id": "a-012",
       "account": "Binner"
@@ -355,7 +355,7 @@
       "tenant": "benelux",
       "title": "Acme Flow Enterprise",
       "amount": 155000,
-      "stage": "Qualifizierung",
+      "stage": "Qualification",
       "owner": "fiona",
       "account_id": "a-015",
       "account": "van der Dussen GmbH"
@@ -365,7 +365,7 @@
       "tenant": "benelux",
       "title": "Acme Flow Business",
       "amount": 130500,
-      "stage": "Abschluss",
+      "stage": "Closing",
       "owner": "fiona",
       "account_id": "a-013",
       "account": "Steinberg Koch II OHG mbH"
@@ -385,7 +385,7 @@
       "tenant": "benelux",
       "title": "Acme Flow Enterprise",
       "amount": 78500,
-      "stage": "Qualifizierung",
+      "stage": "Qualification",
       "owner": "fiona",
       "account_id": "a-013",
       "account": "Steinberg Koch II OHG mbH"
@@ -395,7 +395,7 @@
       "tenant": "benelux",
       "title": "Acme Insight Add-on",
       "amount": 157000,
-      "stage": "Abschluss",
+      "stage": "Closing",
       "owner": "fiona",
       "account_id": "a-017",
       "account": "Haering Heß GmbH"
@@ -405,7 +405,7 @@
       "tenant": "benelux",
       "title": "Acme Flow Starter",
       "amount": 131000,
-      "stage": "Angebot",
+      "stage": "Proposal",
       "owner": "fiona",
       "account_id": "a-016",
       "account": "Killer"
@@ -425,7 +425,7 @@
       "tenant": "benelux",
       "title": "Acme Flow Starter",
       "amount": 127500,
-      "stage": "Abschluss",
+      "stage": "Closing",
       "owner": "fiona",
       "account_id": "a-017",
       "account": "Haering Heß GmbH"
@@ -445,7 +445,7 @@
       "tenant": "benelux",
       "title": "Acme Insight Add-on",
       "amount": 18000,
-      "stage": "Abschluss",
+      "stage": "Closing",
       "owner": "fiona",
       "account_id": "a-013",
       "account": "Steinberg Koch II OHG mbH"
@@ -465,7 +465,7 @@
       "tenant": "benelux",
       "title": "Acme Flow Starter",
       "amount": 88500,
-      "stage": "Qualifizierung",
+      "stage": "Qualification",
       "owner": "fiona",
       "account_id": "a-015",
       "account": "van der Dussen GmbH"

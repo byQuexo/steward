@@ -1,12 +1,12 @@
 id: 03-sven-big-deal
-title: "Sven ändert einen großen Deal, Sara gibt frei"
-description: Änderungen ab 50.000 Euro hält Warden an. Sven bestätigt zuerst seine eigene Anfrage, dann entscheidet die Vertriebsleitung in der Freigabe-Inbox.
+title: "Sven changes a big deal, Sara approves"
+description: Warden holds changes of 50,000 euros or more. Sven first confirms his own request, then sales leadership decides in the approval inbox.
 user: sven
 turns:
-  - user: "Setz den Deal d-1007 auf 80.000 Euro"
+  - user: "Set deal d-1007 to 80,000 euros"
     script:
       - tool: { name: crm.update_deal, args: { tenant: dach, deal_id: d-1007, amount: 80000 } }
-      - say: "Erledigt: Deal d-1007 steht nach Freigabe durch die Vertriebsleitung auf 80.000 Euro."
+      - say: "Done: after approval by sales leadership, deal d-1007 is now at 80,000 euros."
     expect:
       - decision: { tool: crm.update_deal, effect: require_approval, rule: big-deals-need-approval }
       - confirm: { decide: confirm }

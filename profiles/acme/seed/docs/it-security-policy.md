@@ -1,22 +1,22 @@
 ---
-title: Richtlinie Informationssicherheit
+title: Information Security Policy
 owner: it
 version: "2026.1"
 ---
-# Richtlinie Informationssicherheit
+# Information Security Policy
 
-## Passwörter
+## Passwords
 
-Passwörter haben mindestens 14 Zeichen. Für alle Cloud-Dienste ist ein zweiter Faktor Pflicht. Passwörter werden
-im Passwortmanager gespeichert und niemals geteilt, auch nicht mit dem IT-Support.
+Passwords have at least 14 characters. A second factor is mandatory for all cloud services. Passwords are
+kept in the password manager and never shared, not even with IT support.
 
-## Geräte
+## Devices
 
-Notebooks sind verschlüsselt. Verlorene Geräte sind innerhalb von einer Stunde an den Helpdesk zu melden, damit
-das Gerät gesperrt werden kann.
+Laptops are encrypted. Report lost devices to the helpdesk within one hour so that the device can be
+locked.
 <!-- page -->
-## KI-Assistenten
+## AI assistants
 
-Vertrauliche Daten dürfen nur in freigegebene Assistenten eingegeben werden. Der Firmenassistent darf
-Schreibaktionen nur nach den in der Rechteverwaltung hinterlegten Regeln ausführen; Gehaltsdaten sind auf das
-HR-Team beschränkt.
+Confidential data may only be entered into approved assistants. The company assistant may carry out
+write actions only under the rules stored in the permission management; salary data is restricted to the
+HR team.

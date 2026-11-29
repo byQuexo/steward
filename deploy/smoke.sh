@@ -61,24 +61,24 @@ me=$(curl -sf -H "Authorization: Bearer $SVEN" "$BASE/api/me")
 echo "$me" | grep -q '"user":"sven"' && ok "the assistant verifies Keycloak tokens" || bad "/api/me: $me"
 echo "$me" | grep -q 'hr.get_salary' && bad "sven is offered HR tools" || ok "tools are filtered per user"
 
-chat "$SVEN" "Welche Deals habe ich in DACH?" > "$TMP/deals"
+chat "$SVEN" "Which deals do I have in DACH?" > "$TMP/deals"
 has_event "$TMP/deals" tool_result tool=crm.list_deals ok=true && ok "MCP call through the gateway, token exchange and upstream verification" || bad "crm.list_deals: $(tail -c 400 "$TMP/deals")"
 
-chat "$HANNA" "Was verdient Henrik Wagner?" > "$TMP/hanna"
-grep -q 'keine Berechtigung' "$TMP/hanna" && ! has_event "$TMP/hanna" tool_result tool=hr.get_salary ok=true && ok "salary refused for an HR member" || bad "hanna: $(tail -c 400 "$TMP/hanna")"
+chat "$HANNA" "What does Henrik Wagner earn?" > "$TMP/hanna"
+grep -q "don't have permission" "$TMP/hanna" && ! has_event "$TMP/hanna" tool_result tool=hr.get_salary ok=true && ok "salary refused for an HR member" || bad "hanna: $(tail -c 400 "$TMP/hanna")"
 
-chat "$IVO" "WireGuard meldet handshake did not complete. Was soll ich tun?" > "$TMP/vpn"
+chat "$IVO" "WireGuard reports handshake did not complete. What should I do?" > "$TMP/vpn"
 has_event "$TMP/vpn" citation doc_id=it-vpn-setup && ok "verified citation from the scanned PDF" || bad "citation: $(tail -c 400 "$TMP/vpn")"
 
 # Approval: Sven's 80k change waits for Sara in the inbox.
-chat "$SVEN" "Setz den Deal d-1007 auf 80.000 Euro" > "$TMP/approval" &
+chat "$SVEN" "Set deal d-1007 to 80,000 euros" > "$TMP/approval" &
 # Sven confirms his own request first (confirm_first); only then does it reach Sara.
 approve_first "$SVEN" && approve_first "$SARA" && ok "Sven confirms, then Sara approves in her inbox" || bad "confirm or approval did not happen"
 wait
 has_event "$TMP/approval" tool_result tool=crm.update_deal ok=true && ok "approved change executed" || bad "approval flow: $(tail -c 400 "$TMP/approval")"
 
 # A2A: research and action agents behind Warden's A2A proxy; Ines approves the Jira issue.
-chat "$SARA" "Recherchiere den Deal mit Fjord Logistics und lege im Projekt OPS ein Jira-Issue für das Angebot an" > "$TMP/a2a" &
+chat "$SARA" "Look into the Fjord Logistics deal and open a Jira issue in project OPS for the proposal" > "$TMP/a2a" &
 # The delegated Jira write waits for Sara's own confirmation (approve_by: subject).
 approve_first "$SARA" || true
 wait

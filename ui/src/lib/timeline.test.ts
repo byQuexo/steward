@@ -34,7 +34,7 @@ describe('timeline reducer', () => {
     const t = applyEvents(turn(), [
       { type: 'decision', tool: 'hr.get_salary', effect: 'deny', rule: 'scope.missing', agent: 'acme-bot' },
       { type: 'tool_call', id: 'c1', tool: 'hr.get_salary', args: { unit: 'sales' }, agent: 'acme-bot' },
-      { type: 'tool_result', id: 'c1', tool: 'hr.get_salary', ok: false, preview: 'Dafür habe ich keine Berechtigung.' },
+      { type: 'tool_result', id: 'c1', tool: 'hr.get_salary', ok: false, preview: "I don't have permission to do that." },
     ]);
     expect(t.items).toHaveLength(1);
     expect(t.items[0]).toMatchObject({ id: 'c1', args: { unit: 'sales' }, decision: { effect: 'deny' }, result: { ok: false } });
@@ -135,7 +135,7 @@ describe('timeline reducer', () => {
       cite,
       { type: 'memory_used', count: 2 },
       { type: 'memory_used', count: 2 },
-      { type: 'memory_stored', fact: 'Betreut Müller AG' },
+      { type: 'memory_stored', fact: 'Looks after Müller AG' },
       { type: 'memory_refused', reason: 'iban' },
       { type: 'abstained', tool: 'docs.search' },
       { type: 'budget_exceeded', reason: 'per_run' },

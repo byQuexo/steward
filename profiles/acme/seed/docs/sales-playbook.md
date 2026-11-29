@@ -5,17 +5,17 @@ version: "2026.1"
 ---
 # Sales Playbook
 
-## Pipeline-Stufen
+## Pipeline stages
 
-Leads durchlaufen die Stufen Qualifizierung, Demo, Angebot, Verhandlung und Abschluss. Ein Deal darf erst in die
-Stufe Angebot, wenn Budget, Entscheidungsträger und Zeitplan dokumentiert sind.
+Leads go through the stages Qualification, Demo, Proposal, Negotiation and Closing. A deal may only move to
+the Proposal stage once budget, decision maker and timeline are documented.
 
-## Deals über 50.000 Euro
+## Deals over 50,000 euros
 
-Änderungen an Deals ab 50.000 Euro werden von der Vertriebsleitung freigegeben. Die Freigabe wird im CRM
-protokolliert.
+Changes to deals of 50,000 euros or more are approved by sales leadership. The approval is logged in the
+CRM.
 <!-- page -->
 ## Forecast
 
-Der Forecast wird jeden Montag bis 12:00 Uhr aktualisiert. Deals in der Stufe Verhandlung zählen mit 60 Prozent,
-Deals in der Stufe Angebot mit 30 Prozent Wahrscheinlichkeit.
+The forecast is updated every Monday by 12:00. Deals in the Negotiation stage count with 60 percent,
+deals in the Proposal stage with 30 percent probability.

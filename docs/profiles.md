@@ -5,10 +5,18 @@ and its language; the binaries stay the same. Two profiles ship:
 
 | | `acme` | `devteam` |
 |---|---|---|
-| Company | Acme GmbH (German) | Northwind Labs (English) |
+| Company | Acme GmbH, a German company | Northwind Labs, a software company |
+| Language (`locale`) | `en` | `en` |
 | Systems | HR, CRM, IT helpdesk, documents, Jira, team chat | GitHub, team chat, incident queue, engineering docs |
 | People | 7 (HR, sales, IT, finance) | 6 (developers, maintainer, SRE, PM, security) |
 | Typical rules | salaries only own unit, tenants, deals ≥ 50k need approval, exports four-eyes | own repos only, merges need a maintainer, infra merges four-eyes, posts only to own channels |
+
+`locale` in `profile.yaml` picks the UI language: `de` (also `de-DE`, `de_AT`) gives the German
+UI, anything else English. Everything the profile itself says (messages, greeting, suggested
+questions, prompts, documents, seed records, scenario texts) is written in that same language.
+Acme GmbH is a German company, but its demo runs in English; a German-language profile sets
+`locale: de` and writes those texts in German. Document search matches German compound words
+as well as English inflections, so either language works without extra setup.
 
 ## Layout
 
@@ -97,22 +105,25 @@ session until it recovers (`crates/steward/tests/console.rs`).
 
 ```yaml
 id: 03-sven-big-deal
-title: "Sven ändert einen großen Deal, Sara gibt frei"
+title: "Sven changes a big deal, Sara approves"
 user: sven                       # who chats (impersonated_by: ines for test-as)
 kill_switch: writes              # optional precondition
 usage: { input_tokens: 60000, output_tokens: 1500 }   # optional, per scripted model call
 turns:
-  - user: "Setz den Deal d-1007 auf 80.000 Euro"
+  - user: "Set deal d-1007 to 80,000 euros"
     script:                      # what the scripted model does
       - tool: { name: crm.update_deal, args: { tenant: dach, deal_id: d-1007, amount: 80000 } }
-      - say: "Erledigt …"
+      - say: "Done: …"
     expect:                      # what Warden, the inbox and the assistant must produce
       - decision: { tool: crm.update_deal, effect: require_approval, rule: big-deals-need-approval }
+      - confirm: { decide: confirm }
       - approval: { approver: sara, decide: approve }
       - tool_result: { tool: crm.update_deal, contains: "80000" }
 ```
 
 Script steps: `tool`, `delegate` (with the sub-agent's own `script`), `remember`, `say`.
+The offline demo answers a message only if it matches a scenario's `user:` text (ignoring case,
+whitespace and trailing punctuation), so docs and suggestions should quote it exactly.
 Expectations: `decision`, `confirm` (the user answers their own held calls: `confirm` or
 `cancel`), `approval` (`second_approver` for four-eyes), `tool_result`,
 `answer_contains`, `answer_omits`, `citation`, `abstained`, `handoff`, `memory_used`,

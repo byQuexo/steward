@@ -1,23 +1,23 @@
 ---
-title: Preisliste und Rabattregeln 2026
+title: Price List and Discount Rules 2026
 owner: sales
 version: "2026.3"
 ---
-# Preisliste 2026
+# Price List 2026
 
-Alle Preise netto pro Jahr. Gültig ab 1. Juli 2026.
+All prices net per year. Valid from July 1, 2026.
 
-| Produkt | Paket | Listenpreis |
-| Acme Flow | Starter (bis 25 Nutzer) | 9.600 EUR |
-| Acme Flow | Business (bis 250 Nutzer) | 48.000 EUR |
-| Acme Flow | Enterprise | ab 120.000 EUR |
-| Acme Insight | Add-on | 18.000 EUR |
+| Product | Package | List price |
+| Acme Flow | Starter (up to 25 users) | 9,600 EUR |
+| Acme Flow | Business (up to 250 users) | 48,000 EUR |
+| Acme Flow | Enterprise | from 120,000 EUR |
+| Acme Insight | Add-on | 18,000 EUR |
 <!-- page -->
-## Rabattregeln
+## Discount rules
 
-Account Executives dürfen bis zu 10 Prozent Rabatt eigenständig gewähren. Rabatte zwischen 10 und 20 Prozent
-benötigen die Zustimmung der Vertriebsleitung. Rabatte über 20 Prozent sind nur mit Zustimmung der
-Geschäftsführung möglich.
+Account executives may grant discounts of up to 10 percent on their own. Discounts between 10 and 20 percent
+need the approval of sales leadership. Discounts above 20 percent are only possible with the approval of the
+management board.
 
-Mehrjahresverträge über drei Jahre erhalten zusätzlich 5 Prozent. Für Bildungseinrichtungen gilt ein fester
-Rabatt von 30 Prozent auf alle Pakete.
+Multi-year contracts over three years get an additional 5 percent. Educational institutions get a fixed
+discount of 30 percent on all packages.

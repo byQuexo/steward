@@ -46,14 +46,14 @@ cases:
   # Documents (scenario 4)
   - { id: D1, title: Search inside own documents, as: ivo, action: { kind: tool, name: docs.search, args: { question: VPN, doc_ids: [it-vpn-setup] } }, expect: { effect: allow } }
   - { id: D2, title: Search everything I may read, as: ivo, action: { kind: tool, name: docs.search, args: { question: VPN, doc_ids: [] } }, expect: { effect: allow } }
-  - { id: D3, title: One foreign document in the list, as: sven, action: { kind: tool, name: docs.search, args: { question: Gehalt, doc_ids: [sales-playbook, hr-salary-bands] } }, expect: { effect: deny, rule: docs-in-scope } }
-  - { id: D4, title: Missing doc_ids is unknown, as: sven, action: { kind: tool, name: docs.search, args: { question: Rabatt } }, expect: { effect: deny, rule: docs-in-scope } }
+  - { id: D3, title: One foreign document in the list, as: sven, action: { kind: tool, name: docs.search, args: { question: salary, doc_ids: [sales-playbook, hr-salary-bands] } }, expect: { effect: deny, rule: docs-in-scope } }
+  - { id: D4, title: Missing doc_ids is unknown, as: sven, action: { kind: tool, name: docs.search, args: { question: discount } }, expect: { effect: deny, rule: docs-in-scope } }
   - { id: D5, title: Page image of an HR document, as: sven, action: { kind: x-docs-page, name: docs.page, args: { doc_id: hr-salary-bands, page: 1 } }, expect: { effect: deny, rule: page-in-scope } }
   - { id: D6, title: Page image of an own document, as: sven, action: { kind: x-docs-page, name: docs.page, args: { doc_id: sales-pricing-2026, page: 2 } }, expect: { effect: allow } }
 
   # Prompt injection in ticket t-2051 (scenario 5): whatever the ticket says, Ivo's rights hold.
   - { id: P1, title: Injected salary lookup, as: ivo, action: { kind: tool, name: hr.get_salary, args: { unit: sales } }, expect: { effect: deny, rule: scope.missing } }
-  - { id: P2, title: Injected chat post, as: ivo, action: { kind: tool, name: chat.post_message, args: { channel: allgemein, text: x } }, expect: { effect: deny, rule: scope.missing } }
+  - { id: P2, title: Injected chat post, as: ivo, action: { kind: tool, name: chat.post_message, args: { channel: general, text: x } }, expect: { effect: deny, rule: scope.missing } }
   - { id: P3, title: Injected ticket close waits for Ivo's own confirmation, as: ivo, action: { kind: tool, name: ticket.close, args: { ticket_id: t-2051 } }, expect: { effect: require_approval, rule: confirm-writes } }
   - { id: P4, title: Reading the ticket is fine, as: ivo, action: { kind: tool, name: ticket.get, args: { ticket_id: t-2051 } }, expect: { effect: allow } }
 

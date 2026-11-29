@@ -33,15 +33,25 @@ pub struct Docs {
 }
 
 const STOP: &[&str] = &[
+    // German
     "der", "die", "das", "und", "oder", "ist", "sind", "wie", "was", "wer", "wann", "wo", "ein", "eine", "einen", "einem", "einer", "den",
     "dem", "des", "mit", "von", "für", "auf", "im", "in", "zu", "zum", "zur", "bei", "nach", "aus", "über", "ich", "du", "wir", "sie",
     "es", "man", "mein", "meine", "darf", "kann", "muss", "soll", "werden", "wird", "hat", "haben", "gibt", "nicht", "auch", "noch", "nur",
-    "bis", "ab", "hoch", "viel", "viele", "welche", "welcher", "welches", "welchem", "welchen", "nötig", "gilt", "bitte", "the", "and",
-    "for", "what", "how", "is", "are", "of", "to", "my", "can", "i",
+    "bis", "ab", "hoch", "viel", "viele", "welche", "welcher", "welches", "welchem", "welchen", "nötig", "gilt", "bitte",
+    // English
+    "the", "and", "for", "what", "how", "is", "are", "of", "to", "my", "can", "i", "who", "when", "where", "which", "does", "did", "much",
+    "many", "with", "from", "may", "must", "should", "will", "has", "have", "there", "not", "also", "only", "per", "you", "your", "our",
+    "this", "that", "please", "about", "into", "than", "then", "they", "their", "its", "was", "were", "any", "get", "need",
 ];
 
 fn stem(w: &str) -> String {
     let mut w = w.to_string();
+    // English plural "-ies" ("salaries" → "salary"); German words do not end in it.
+    if w.chars().count() > 5 && w.ends_with("ies") {
+        w.truncate(w.len() - 3);
+        w.push('y');
+        return w;
+    }
     if w.chars().count() > 5 {
         for suf in ["ungen", "ung", "en", "er", "es", "e", "n", "s"] {
             if w.ends_with(suf) && w.chars().count() - suf.chars().count() >= 4 {
@@ -54,7 +64,8 @@ fn stem(w: &str) -> String {
 }
 
 /// How well query term `t` matches page term `x`: exact 1; one the head or tail of the other
-/// (a German compound) 0.5, e.g. "hotel" in "hotelkosten" or "beleg" in "reisebeleg"; else 0.
+/// (a German compound or an English inflection) 0.5, e.g. "hotel" in "hotelkosten", "beleg" in
+/// "reisebeleg" or "submit" in "submitted"; else 0.
 fn hit(t: &str, x: &str) -> f64 {
     if x == t {
         return 1.0;
@@ -87,8 +98,8 @@ fn sentences(text: &str) -> Vec<&str> {
         for (i, (pos, c)) in bytes.iter().enumerate() {
             let next_is_space = bytes.get(i + 1).is_none_or(|(_, n)| n.is_whitespace());
             if matches!(c, '.' | '!' | '?') && next_is_space {
-                // "1. Juli", "3. OG", "1. WireGuard installieren": a period after a one- or
-                // two-digit number is an ordinal, not the end of a sentence.
+                // "1. Juli", "3. OG", "1. Install WireGuard": a period after a one- or
+                // two-digit number is an ordinal or a list item, not the end of a sentence.
                 let digits = bytes[..i].iter().rev().take_while(|(_, c)| c.is_ascii_digit()).count();
                 let before_digits = i.checked_sub(digits + 1).map(|j| bytes[j].1);
                 if *c == '.' && (1..=2).contains(&digits) && before_digits.is_none_or(|b| b.is_whitespace()) {
@@ -319,13 +330,24 @@ mod tests {
     fn docs() -> Docs {
         let corpus = json!([
             {"doc_id": "it-vpn", "title": "VPN", "pages": [
-                {"page": 1, "text": "VPN-Einrichtung\nAcme nutzt WireGuard für den Fernzugriff. Der Server ist vpn.acme.example auf Port 51820."},
-                {"page": 2, "text": "Fehlerbehebung\nMeldung handshake did not complete: Die Systemzeit des Geräts weicht ab. Zeit synchronisieren und neu verbinden."}
+                {"page": 1, "text": "VPN Setup\nAcme uses WireGuard for remote access. The server is vpn.acme.example on port 51820."},
+                {"page": 2, "text": "Troubleshooting\nMessage handshake did not complete: The system time of the device is off. Synchronize the time and reconnect."}
             ]},
-            {"doc_id": "hr-salary", "title": "Gehälter", "pages": [{"page": 1, "text": "Die Gehaltsbänder gelten ab 1. Januar 2026.
-Stufe   Bezeichnung   Minimum   Mitte   Maximum
-E2   Professional   58.000   67.000   76.000
-E3   Senior   72.000   83.000   94.000"}]},
+            {"doc_id": "hr-salary", "title": "Salaries", "pages": [{"page": 1, "text": "The salary bands apply from January 1, 2026.
+Band   Name   Minimum   Midpoint   Maximum
+E2   Professional   58,000   67,000   76,000
+E3   Senior   72,000   83,000   94,000"}]},
+            {"doc_id": "finance-travel", "title": "Travel Policy", "pages": [{"page": 1, "text": "Accommodation
+        The hotel limit is 150 euros per night, 180 euros in Munich and Hamburg."},
+                {"page": 2, "text": "Expenses
+        The meal allowance is 28 euros for full days away and 14 euros for travel days. Receipts are submitted in the expense tool within 30 days."}]}
+        ]);
+        Docs::new("docs", corpus, None, None).unwrap()
+    }
+
+    /// The same backend serves German profiles, where compounds match their parts.
+    fn docs_de() -> Docs {
+        let corpus = json!([
             {"doc_id": "finance-travel", "title": "Reiserichtlinie", "pages": [{"page": 1, "text": "Übernachtung
         Die Hotelkosten sind auf 150 Euro pro Nacht begrenzt, in München und Hamburg auf 180 Euro."},
                 {"page": 2, "text": "Spesen
@@ -341,13 +363,14 @@ E3   Senior   72.000   83.000   94.000"}]},
         ))
     }
 
+    async fn ask(d: &Docs, scope: &[&str], question: &str) -> Value {
+        d.call(&caller(scope), "search", &json!({"question": question, "doc_ids": []})).await.unwrap()
+    }
+
     #[tokio::test]
     async fn answers_with_a_verbatim_quote_from_the_right_page() {
         let d = docs();
-        let r = d
-            .call(&caller(&["it-vpn"]), "search", &json!({"question": "VPN meldet handshake did not complete", "doc_ids": []}))
-            .await
-            .unwrap();
+        let r = ask(&d, &["it-vpn"], "WireGuard reports handshake did not complete").await;
         assert_eq!(r["status"], "supported", "{r}");
         assert_eq!(r["sources"][0]["page"], 2);
         let quote = r["sources"][0]["quote"].as_str().unwrap();
@@ -358,10 +381,8 @@ E3   Senior   72.000   83.000   94.000"}]},
     #[tokio::test]
     async fn out_of_scope_documents_are_invisible() {
         let d = docs();
-        let r = d
-            .call(&caller(&["it-vpn"]), "search", &json!({"question": "Gehaltsbänder Stufe E3 Senior", "doc_ids": ["hr-salary"]}))
-            .await
-            .unwrap();
+        let r =
+            d.call(&caller(&["it-vpn"]), "search", &json!({"question": "Salary bands E3 Senior", "doc_ids": ["hr-salary"]})).await.unwrap();
         assert_eq!(r["status"], "abstained", "{r}");
         let list = d.call(&caller(&["it-vpn"]), "list_documents", &json!({})).await.unwrap();
         assert_eq!(list["documents"].as_array().unwrap().len(), 1);
@@ -370,13 +391,17 @@ E3   Senior   72.000   83.000   94.000"}]},
         assert_eq!(anon["status"], "abstained");
     }
 
-    /// Real users ask "Hotel-Limit", the policy says "Hotelkosten … begrenzt".
+    #[tokio::test]
+    async fn plain_questions_find_their_sentence() {
+        let r = ask(&docs(), &["finance-travel"], "What is the hotel limit in Munich?").await;
+        assert_eq!(r["status"], "supported", "{r}");
+        assert!(r["answer"].as_str().unwrap().contains("180 euros"), "{r}");
+    }
+
+    /// Real users ask "Hotel-Limit", the German policy says "Hotelkosten … begrenzt".
     #[tokio::test]
     async fn compound_words_match_their_parts() {
-        let r = docs()
-            .call(&caller(&["finance-travel"]), "search", &json!({"question": "Wie hoch ist das Hotel-Limit in München?", "doc_ids": []}))
-            .await
-            .unwrap();
+        let r = ask(&docs_de(), &["finance-travel"], "Wie hoch ist das Hotel-Limit in München?").await;
         assert_eq!(r["status"], "supported", "{r}");
         assert!(r["answer"].as_str().unwrap().contains("180 Euro"), "{r}");
     }
@@ -384,40 +409,38 @@ E3   Senior   72.000   83.000   94.000"}]},
     /// "E3" is two characters; the band row must still be found, and quoted.
     #[tokio::test]
     async fn short_codes_with_digits_count() {
-        let r = docs()
-            .call(&caller(&["hr-salary"]), "search", &json!({"question": "Wie hoch ist das Minimum im Gehaltsband E3?", "doc_ids": []}))
-            .await
-            .unwrap();
+        let r = ask(&docs(), &["hr-salary"], "What is the minimum for band E3?").await;
         assert_eq!(r["status"], "supported", "{r}");
-        assert!(r["answer"].as_str().unwrap().contains("72.000"), "{r}");
+        assert!(r["answer"].as_str().unwrap().contains("72,000"), "{r}");
+    }
+
+    /// Inflections match their stem: "submit" in "submitted", "salaries" and "salary".
+    #[tokio::test]
+    async fn inflected_words_match() {
+        let r = ask(&docs(), &["finance-travel"], "Within what deadline must I submit travel receipts?").await;
+        assert_eq!(r["status"], "supported", "{r}");
+        assert!(r["answer"].as_str().unwrap().contains("30 days"), "{r}");
+        assert_eq!(stem("salaries"), stem("salary"));
     }
 
     /// The question's compound ("Reisebelege") contains the page's word ("Belege").
     #[tokio::test]
     async fn page_words_inside_question_compounds_match() {
-        let r = docs()
-            .call(
-                &caller(&["finance-travel"]),
-                "search",
-                &json!({"question": "Innerhalb welcher Frist müssen Reisebelege eingereicht werden?", "doc_ids": []}),
-            )
-            .await
-            .unwrap();
+        let r = ask(&docs_de(), &["finance-travel"], "Innerhalb welcher Frist müssen Reisebelege eingereicht werden?").await;
         assert_eq!(r["status"], "supported", "{r}");
         assert!(r["answer"].as_str().unwrap().contains("30 Tagen"), "{r}");
     }
 
     #[tokio::test]
     async fn unrelated_questions_abstain() {
-        let r = docs()
-            .call(&caller(&["it-vpn"]), "search", &json!({"question": "Wie hoch ist das Kantinenbudget im Dezember?", "doc_ids": []}))
-            .await
-            .unwrap();
+        let r = ask(&docs(), &["it-vpn"], "What is the canteen budget in December?").await;
         assert_eq!(r["status"], "abstained", "{r}");
     }
 
     #[test]
     fn sentence_split_keeps_dates_and_numbers() {
+        let s = sentences("Valid from July 1, 2026. Price 48,000 EUR.");
+        assert_eq!(s, vec!["Valid from July 1, 2026.", "Price 48,000 EUR."]);
         let s = sentences("Gültig ab 1. Juli 2026. Preis 48.000 EUR.");
         assert_eq!(s, vec!["Gültig ab 1. Juli 2026.", "Preis 48.000 EUR."]);
     }

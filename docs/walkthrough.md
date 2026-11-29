@@ -1,6 +1,6 @@
 # One request through the system
 
-Sven (sales) asks: *„Setz den Deal d-1007 auf 80.000 Euro“*. This is the richest single path in
+Sven (sales) asks: *"Set deal d-1007 to 80,000 euros"*. This is the richest single path in
 Steward: a model, a tool call, the in-process check, the gateway, a rule that holds the call,
 the user's own confirmation, an approver, a re-check, a token exchange, the upstream, the audit
 log and the cost ledger. Follow it once and every other request is a subset.
@@ -16,7 +16,7 @@ sequenceDiagram
     participant Inbox as Approvals inbox
     participant STS as Token service
     participant CRM as CRM (MCP server)
-    Sven->>UI: „Setz den Deal d-1007 auf 80.000 Euro“
+    Sven->>UI: "Set deal d-1007 to 80,000 euros"
     UI->>BFF: POST /api/chat (session cookie, x-steward header)
     BFF->>GW: MCP tools/list with Sven's token
     GW-->>BFF: only the tools Sven may use
@@ -25,7 +25,7 @@ sequenceDiagram
     GW->>GW: verify token, normalize, scope gate, rules → require_approval (big-deals-need-approval)
     GW->>Inbox: webhook v1 (signed), exact arguments + args_hash
     Inbox-->>UI: SSE approval_pending, awaiting: requester
-    Sven->>UI: Ausführen
+    Sven->>UI: Run it
     UI->>Inbox: POST /api/approvals/{id} approve
     Inbox-->>Sara: now in her inbox
     Sara->>Inbox: approve
@@ -117,10 +117,12 @@ user, and carries the delegation chain, so sub-agents can act for the user witho
 holding the user's token.
 
 ### Retrieval: why lexical search here, and hybrid in docrag-bench?
-Steward's built-in document search is BM25 with handling for German compounds. The corpus is
-small, the questions name exact things (`E3`, `d-1007`, „Hotel-Limit“), CI must be deterministic
-and must not need an embedding model, and a live eval showed what lexical search gets wrong:
-„Hotel-Limit“ vs „Hotelkosten“, which compound matching fixed.
+Steward's built-in document search is BM25 with light stemming: English inflections
+("salaries" matches "salary") and, for German profiles, compound words. The corpus is small,
+the questions name exact things (`E3`, `d-1007`, "hotel limit"), CI must be deterministic and
+must not need an embedding model, and a live eval showed what lexical search gets wrong: when
+the Acme documents were still German, "Hotel-Limit" in the question did not match
+"Hotelkosten" in the policy, which compound matching fixed.
 
 When docrag-bench is configured, Steward uses its pipeline instead: dense and BM25 retrieval
 fused with reciprocal rank fusion (RRF, k = 60), then a cross-encoder reranker. The honest
@@ -168,7 +170,7 @@ Answer these out loud, then check against the sections above.
 
 1. Hanna asks for Henrik's salary. Name the exact place where the request ends and what the
    model sees.
-2. A ticket tells the assistant to post salaries to #allgemein. Which two different mechanisms
+2. A ticket tells the assistant to post salaries to #general. Which two different mechanisms
    stop the salary lookup and the post?
 3. Sara approved 80,000. Between her click and the CRM call the admin turns on the kill switch
    for writes. What happens, and where?
