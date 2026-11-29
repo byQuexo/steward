@@ -46,8 +46,8 @@ engineering work, ordered by priority. Items marked **done** are already in this
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| **0. Groundwork** (2–4 weeks) | Security review and threat model sign-off ([threat-model.md](threat-model.md)); data protection impact assessment (DPIA); works council agreement where one exists (in Germany, a system that can monitor employees needs co-determination under § 87 (1) no. 6 BetrVG); model provider contract; IdP client and group mapping | Signed DPIA and works council agreement; pen test scheduled |
-| **1. Read-only pilot** (4–6 weeks) | One team, document Q&A with citations and read-only connectors; writes disabled by policy or with the kill switch at `writes` | Quality eval on the team's real questions (see §4); no unverified citations; users rate the answers |
+| **0. Groundwork** | Security review and threat model sign-off ([threat-model.md](threat-model.md)); data protection impact assessment (DPIA); works council agreement where one exists (in Germany, a system that can monitor employees needs co-determination under § 87 (1) no. 6 BetrVG); model provider contract; IdP client and group mapping | Signed DPIA and works council agreement; pen test scheduled |
+| **1. Read-only pilot** | One team, document Q&A with citations and read-only connectors; writes disabled by policy or with the kill switch at `writes` | Quality eval on the team's real questions (see §4); no unverified citations; users rate the answers |
 | **2. Writes with approvals** | The same team; writes enabled, all with the user's own confirmation (`confirm_first`), large or risky ones with approvers or four eyes | Weeks without an unapproved write in the audit; approvers answer within the timeout |
 | **3. Broader rollout** | More teams and connectors, one profile per business area or one shared profile | Durable state and HA (§5) done; on-call runbook; budget alerts |
 
